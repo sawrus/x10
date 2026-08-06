@@ -19,7 +19,7 @@
 - [x] 01-02 Profile page
 - [x] 01-03 Character card
 - [x] 01-04 Photos API
-- [ ] 01-05 Spheres API
+- [x] 01-05 Spheres API
 - [ ] 01-06 Spheres page
 - [ ] 01-07 Task types/API
 - [ ] 01-08 Quest Board
@@ -30,6 +30,9 @@
 
 ### Последний рабочий инкремент
 
+- добавлены типизированные Sphere DTO, CRUD transport и TanStack Query hooks для списка, detail, создания, обновления и удаления сфер
+- ошибки Spheres API доступны потребителям hooks через стандартное `error`-состояние React Query, а мутации поддерживают согласованный list/detail cache
+- Playwright blackbox E2E покрывает валидацию и полный lifecycle сферы: create, list, detail, update, delete и последующий `404`
 - Character screen теперь переживает refresh, показывает roster сохранённых героев с датами и умеет переключать открытую карточку между героями
 - локальный dev-цикл для игры стабилизирован через `make game-start`, `make game-stack` и `make game-stop`
 - Playwright `make e2e-test` покрывает сценарий повторного открытия и переключения между сохранёнными героями

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.6
+
+- added typed Sphere DTOs and CRUD API functions for the existing `/api/v2/spheres` endpoints
+- added TanStack Query hooks for sphere lists, details, creation, updates, and deletion with consistent cache updates and typed error states
+- expanded the Playwright blackbox scenario with validation and a complete sphere CRUD lifecycle against the running backend
+
 ## 0.4.5
 
 - added `GET /api/v2/profiles` for the game client so the Character screen can reopen existing heroes without relying on admin-only endpoints
