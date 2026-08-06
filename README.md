@@ -2,7 +2,7 @@
 
 `x10` is a Rust + SQLite service that now ships a Vuetify-based CRUD admin panel at `/`, a React-based game frontend at `/game`, and the existing progression API under `/api/v2`.
 
-## What Ships In `0.4.5`
+## What Ships In `0.4.6`
 
 - Vuetify admin panel served from `/`
 - separate React game frontend served from `/game`
@@ -11,6 +11,7 @@
 - read-only admin visibility for balances and profile level state
 - updated OpenAPI + Scalar docs at `/docs/`
 - Character route persistence and saved-hero roster for reopening and switching heroes
+- typed Spheres API hooks for list/detail reads and create/update/delete actions in the React game client
 
 ## Quick Start
 

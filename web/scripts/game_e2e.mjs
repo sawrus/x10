@@ -111,6 +111,20 @@ async function takeScreenshot(page, name) {
   })
 }
 
+async function waitForInputValue(locator, expectedValue, timeoutMs = 5_000) {
+  const startedAt = Date.now()
+
+  while (Date.now() - startedAt < timeoutMs) {
+    if ((await locator.inputValue()) === expectedValue) {
+      return
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 100))
+  }
+
+  assert.equal(await locator.inputValue(), expectedValue)
+}
+
 async function stopProcess(processHandle) {
   if (!processHandle || processHandle.killed) {
     return
@@ -150,6 +164,73 @@ async function resolveChromiumExecutablePath() {
   )
 }
 
+async function runSpheresApiScenario(apiRequest) {
+  const invalidResponse = await apiRequest.post(`${backendUrl}/api/v2/spheres`, {
+    data: {
+      name: '   ',
+      weight: 0,
+    },
+  })
+  assert.equal(invalidResponse.status(), 400)
+  const invalidPayload = await invalidResponse.json()
+  assert.equal(invalidPayload.error.code, 'VALIDATION_ERROR')
+  assert.match(invalidPayload.error.message, /name|weight/)
+  assert.ok(invalidPayload.error.request_id)
+
+  const createResponse = await apiRequest.post(`${backendUrl}/api/v2/spheres`, {
+    data: {
+      name: 'E2E Focus',
+      weight: 3,
+    },
+  })
+  assert.equal(createResponse.status(), 201)
+  const createdSphere = await createResponse.json()
+  assert.match(createdSphere.id, /^[0-9a-f-]{36}$/i)
+  assert.equal(createdSphere.name, 'E2E Focus')
+  assert.equal(createdSphere.weight, 3)
+
+  const listResponse = await apiRequest.get(`${backendUrl}/api/v2/spheres`)
+  assert.equal(listResponse.status(), 200)
+  const listedSpheres = await listResponse.json()
+  assert.ok(listedSpheres.some((sphere) => sphere.id === createdSphere.id))
+
+  const detailResponse = await apiRequest.get(`${backendUrl}/api/v2/spheres/${createdSphere.id}`)
+  assert.equal(detailResponse.status(), 200)
+  assert.deepEqual(await detailResponse.json(), createdSphere)
+
+  const updateResponse = await apiRequest.patch(`${backendUrl}/api/v2/spheres/${createdSphere.id}`, {
+    data: {
+      name: 'E2E Deep Focus',
+      weight: 5,
+    },
+  })
+  assert.equal(updateResponse.status(), 200)
+  const updatedSphere = await updateResponse.json()
+  assert.deepEqual(updatedSphere, {
+    id: createdSphere.id,
+    name: 'E2E Deep Focus',
+    weight: 5,
+  })
+
+  const updatedDetailResponse = await apiRequest.get(`${backendUrl}/api/v2/spheres/${createdSphere.id}`)
+  assert.equal(updatedDetailResponse.status(), 200)
+  assert.deepEqual(await updatedDetailResponse.json(), updatedSphere)
+
+  const deleteResponse = await apiRequest.delete(`${backendUrl}/api/v2/spheres/${createdSphere.id}`)
+  assert.equal(deleteResponse.status(), 204)
+  assert.equal(await deleteResponse.text(), '')
+
+  const missingResponse = await apiRequest.get(`${backendUrl}/api/v2/spheres/${createdSphere.id}`)
+  assert.equal(missingResponse.status(), 404)
+  const missingPayload = await missingResponse.json()
+  assert.equal(missingPayload.error.code, 'NOT_FOUND')
+
+  const finalListResponse = await apiRequest.get(`${backendUrl}/api/v2/spheres`)
+  assert.equal(finalListResponse.status(), 200)
+  const finalSpheres = await finalListResponse.json()
+  assert.equal(finalSpheres.some((sphere) => sphere.id === createdSphere.id), false)
+}
+
 let browser
 
 try {
@@ -164,6 +245,7 @@ try {
   const context = await browser.newContext({
     viewport: { width: 1440, height: 1100 },
   })
+  await runSpheresApiScenario(context.request)
   const page = await context.newPage()
 
   await page.goto(frontendUrl, { waitUntil: 'networkidle' })
@@ -308,7 +390,7 @@ try {
   await page.getByRole('button', { name: 'Open selected hero' }).click()
   await page.getByRole('heading', { name: 'Test Hero', exact: true }).waitFor()
   const switchedEditor = page.locator('form').last()
-  await assert.equal(await switchedEditor.getByLabel('Occupation').inputValue(), 'senior programmer')
+  await waitForInputValue(switchedEditor.getByLabel('Occupation'), 'senior programmer')
   await page.getByText('hero+updated@example.com').waitFor()
 
   await page.getByRole('link', { name: 'Quests', exact: true }).click()

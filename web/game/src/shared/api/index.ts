@@ -41,4 +41,27 @@ export {
   type UseUpdateProfileApiMutationOptions,
   type UseUploadProfilePhotoApiMutationOptions,
 } from './profile'
+export {
+  createSphere,
+  deleteSphere,
+  getSphere,
+  getSphereQueryOptions,
+  getSpheresQueryOptions,
+  listSpheres,
+  sphereQueryKey,
+  spheresQueryKey,
+  updateSphere,
+  useCreateSphereApiMutation,
+  useDeleteSphereApiMutation,
+  useSphereApiQuery,
+  useSpheresApiQuery,
+  useUpdateSphereApiMutation,
+  type DeleteSphereVariables,
+  type UpdateSphereVariables,
+  type UseCreateSphereApiMutationOptions,
+  type UseDeleteSphereApiMutationOptions,
+  type UseSphereApiQueryOptions,
+  type UseSpheresApiQueryOptions,
+  type UseUpdateSphereApiMutationOptions,
+} from './spheres'
 export { ApiError, isApiError, type ApiErrorDetails, type ApiValue } from './types'
