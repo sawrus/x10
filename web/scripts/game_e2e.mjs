@@ -231,6 +231,99 @@ async function runSpheresApiScenario(apiRequest) {
   assert.equal(finalSpheres.some((sphere) => sphere.id === createdSphere.id), false)
 }
 
+async function runTasksApiScenario(apiRequest) {
+  const profileResponse = await apiRequest.post(`${backendUrl}/api/v2/profiles`, {
+    data: {
+      birth_date: '1990-01-01',
+      full_name: 'E2E Task Hero',
+      occupation: 'tester',
+      timezone: 'Europe/Samara',
+    },
+  })
+  assert.equal(profileResponse.status(), 201)
+  const profile = await profileResponse.json()
+
+  const invalidResponse = await apiRequest.post(`${backendUrl}/api/v2/tasks`, {
+    headers: { 'x-actor-id': profile.id },
+    data: {
+      cadence: 'day',
+      kind: 'positive',
+      planned_rate: 10,
+      planned_score: 3,
+      planned_weight: 0,
+      profile_id: profile.id,
+      starts_on: '2026-08-06',
+      title: '   ',
+    },
+  })
+  assert.equal(invalidResponse.status(), 400)
+  const invalidPayload = await invalidResponse.json()
+  assert.equal(invalidPayload.error.code, 'VALIDATION_ERROR')
+  assert.ok(invalidPayload.error.request_id)
+
+  const missingActorResponse = await apiRequest.get(`${backendUrl}/api/v2/profiles/${profile.id}/tasks`)
+  assert.equal(missingActorResponse.status(), 403)
+  assert.equal((await missingActorResponse.json()).error.code, 'FORBIDDEN')
+
+  const createResponse = await apiRequest.post(`${backendUrl}/api/v2/tasks`, {
+    headers: { 'x-actor-id': profile.id },
+    data: {
+      cadence: 'day',
+      kind: 'positive',
+      planned_rate: 10,
+      planned_score: 3,
+      planned_weight: 2,
+      profile_id: profile.id,
+      sphere_id: null,
+      starts_on: '2026-08-06',
+      title: 'E2E Task',
+    },
+  })
+  assert.equal(createResponse.status(), 201)
+  const createdTask = await createResponse.json()
+  assert.match(createdTask.id, /^[0-9a-f-]{36}$/i)
+  assert.equal(createdTask.profile_id, profile.id)
+  assert.equal(createdTask.status, 'planned')
+  assert.equal(createdTask.sphere_id, null)
+
+  const actorHeaders = { 'x-actor-id': profile.id }
+  const listResponse = await apiRequest.get(`${backendUrl}/api/v2/profiles/${profile.id}/tasks`, { headers: actorHeaders })
+  assert.equal(listResponse.status(), 200)
+  assert.ok((await listResponse.json()).some((task) => task.id === createdTask.id))
+
+  const detailResponse = await apiRequest.get(`${backendUrl}/api/v2/tasks/${createdTask.id}`, { headers: actorHeaders })
+  assert.equal(detailResponse.status(), 200)
+  assert.deepEqual(await detailResponse.json(), createdTask)
+
+  const updateResponse = await apiRequest.patch(`${backendUrl}/api/v2/tasks/${createdTask.id}`, {
+    headers: actorHeaders,
+    data: {
+      planned_score: 4,
+      sphere_id: null,
+      status: 'archived',
+      title: 'E2E Updated Task',
+    },
+  })
+  assert.equal(updateResponse.status(), 200)
+  const updatedTask = await updateResponse.json()
+  assert.equal(updatedTask.title, 'E2E Updated Task')
+  assert.equal(updatedTask.planned_score, 4)
+  assert.equal(updatedTask.sphere_id, null)
+  assert.equal(updatedTask.status, 'archived')
+
+  const deleteResponse = await apiRequest.delete(`${backendUrl}/api/v2/tasks/${createdTask.id}`, { headers: actorHeaders })
+  assert.equal(deleteResponse.status(), 204)
+  assert.equal(await deleteResponse.text(), '')
+
+  const missingResponse = await apiRequest.get(`${backendUrl}/api/v2/tasks/${createdTask.id}`, { headers: actorHeaders })
+  assert.equal(missingResponse.status(), 404)
+  assert.equal((await missingResponse.json()).error.code, 'NOT_FOUND')
+
+  const finalListResponse = await apiRequest.get(`${backendUrl}/api/v2/profiles/${profile.id}/tasks`, { headers: actorHeaders })
+  assert.equal(finalListResponse.status(), 200)
+  assert.equal((await finalListResponse.json()).some((task) => task.id === createdTask.id), false)
+}
+
 let browser
 
 try {
@@ -246,6 +339,7 @@ try {
     viewport: { width: 1440, height: 1100 },
   })
   await runSpheresApiScenario(context.request)
+  await runTasksApiScenario(context.request)
   const page = await context.newPage()
 
   await page.goto(frontendUrl, { waitUntil: 'networkidle' })

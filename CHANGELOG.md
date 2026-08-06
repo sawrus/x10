@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.7
+
+- added typed Task DTOs, transport helpers, and TanStack Query hooks for the existing profile-scoped task CRUD endpoints
+- require a matching `X-Actor-Id` for task API requests and keep each profile's task list and detail caches consistent after mutations
+- expanded the Playwright blackbox scenario with task validation, authorization, CRUD, and post-delete checks
+
 ## 0.4.6
 
 - added typed Sphere DTOs and CRUD API functions for the existing `/api/v2/spheres` endpoints

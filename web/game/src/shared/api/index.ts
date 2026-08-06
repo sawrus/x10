@@ -64,4 +64,28 @@ export {
   type UseSpheresApiQueryOptions,
   type UseUpdateSphereApiMutationOptions,
 } from './spheres'
+export {
+  createTask,
+  deleteTask,
+  getTask,
+  getTaskQueryOptions,
+  getTasksQueryOptions,
+  listTasks,
+  taskQueryKey,
+  tasksQueryKey,
+  updateTask,
+  useCreateTaskApiMutation,
+  useDeleteTaskApiMutation,
+  useTaskApiQuery,
+  useTasksApiQuery,
+  useUpdateTaskApiMutation,
+  type DeleteTaskVariables,
+  type TaskRequestOptions,
+  type UpdateTaskVariables,
+  type UseCreateTaskApiMutationOptions,
+  type UseDeleteTaskApiMutationOptions,
+  type UseTaskApiQueryOptions,
+  type UseTasksApiQueryOptions,
+  type UseUpdateTaskApiMutationOptions,
+} from './tasks'
 export { ApiError, isApiError, type ApiErrorDetails, type ApiValue } from './types'

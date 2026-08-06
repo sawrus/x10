@@ -21,7 +21,7 @@
 - [x] 01-04 Photos API
 - [x] 01-05 Spheres API
 - [x] 01-06 Spheres page
-- [ ] 01-07 Task types/API
+- [x] 01-07 Task types/API
 - [ ] 01-08 Quest Board
 - [ ] 01-09 Quest create form
 - [ ] 01-10 Quest edit/archive
@@ -37,6 +37,8 @@
 - локальный dev-цикл для игры стабилизирован через `make game-start`, `make game-stack` и `make game-stop`
 - Playwright `make e2e-test` покрывает сценарий повторного открытия и переключения между сохранёнными героями
 - добавлена страница сфер: список карточек с весом, создание и редактирование через существующие Spheres API hooks
+- добавлены типизированные Task DTO, transport и TanStack Query hooks для создания, списка, detail, обновления и удаления квестов с profile-scoped cache и обязательным `X-Actor-Id`
+- Playwright blackbox E2E покрывает валидацию, обязательный `X-Actor-Id` и полный CRUD lifecycle задач
 
 ## Epic 2. Первый игровой цикл
 
