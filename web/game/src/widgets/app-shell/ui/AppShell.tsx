@@ -11,6 +11,7 @@ type NavigationItem = {
 
 const navigationItems: NavigationItem[] = [
   { label: 'Dashboard', to: routes.dashboard, end: true },
+  { label: 'Spheres', to: routes.spheres },
   { label: 'Quests', to: routes.quests },
   { label: 'Character', to: routes.character },
   { label: 'History', to: routes.history },
