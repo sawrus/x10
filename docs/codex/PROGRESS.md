@@ -20,7 +20,7 @@
 - [x] 01-03 Character card
 - [x] 01-04 Photos API
 - [x] 01-05 Spheres API
-- [ ] 01-06 Spheres page
+- [x] 01-06 Spheres page
 - [ ] 01-07 Task types/API
 - [ ] 01-08 Quest Board
 - [ ] 01-09 Quest create form
@@ -36,6 +36,7 @@
 - Character screen теперь переживает refresh, показывает roster сохранённых героев с датами и умеет переключать открытую карточку между героями
 - локальный dev-цикл для игры стабилизирован через `make game-start`, `make game-stack` и `make game-stop`
 - Playwright `make e2e-test` покрывает сценарий повторного открытия и переключения между сохранёнными героями
+- добавлена страница сфер: список карточек с весом, создание и редактирование через существующие Spheres API hooks
 
 ## Epic 2. Первый игровой цикл
 

@@ -5,6 +5,7 @@ import { CharacterPage } from '../../pages/character'
 import { HistoryPage } from '../../pages/history'
 import { OnboardingPage } from '../../pages/onboarding'
 import { QuestsPage } from '../../pages/quests'
+import { SpheresPage } from '../../pages/spheres'
 import { AppShell } from '../../widgets/app-shell'
 
 export const router = createBrowserRouter(
@@ -16,6 +17,10 @@ export const router = createBrowserRouter(
         {
           index: true,
           element: <DashboardPage />,
+        },
+        {
+          path: 'spheres',
+          element: <SpheresPage />,
         },
         {
           path: 'quests',
