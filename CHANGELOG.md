@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.10
+
+- added accessible Edit Quest and Archive Quest dialogs backed by the existing task update mutation
+- keeps archived quests in the journal, removes repeat archive actions, and intentionally omits hard deletion from the game UI
+- hardened the shared Modal with focus entry, trapping, Escape handling, and trigger focus restoration
+
 ## 0.4.9
 
 - added a validated inline Create Quest form backed by the existing profile-scoped task mutation

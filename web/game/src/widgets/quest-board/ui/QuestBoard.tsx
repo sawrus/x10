@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 
 import type { Sphere } from '../../../entities/sphere'
 import type { Task } from '../../../entities/task'
-import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, Select, type SelectOption } from '../../../shared/ui'
+import { Badge, Button, Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, Select, type SelectOption } from '../../../shared/ui'
 import {
   allFilterValue,
   cadenceLabels,
@@ -15,6 +15,8 @@ import {
 } from '../model/filters'
 
 type QuestBoardProps = {
+  onArchive?: (task: Task) => void
+  onEdit?: (task: Task) => void
   spheres: Sphere[]
   tasks: Task[]
 }
@@ -35,7 +37,7 @@ const cadenceOptions: SelectOption[] = [
   ...Object.entries(cadenceLabels).map(([value, label]) => ({ label, value })),
 ]
 
-export function QuestBoard({ spheres, tasks }: QuestBoardProps) {
+export function QuestBoard({ onArchive, onEdit, spheres, tasks }: QuestBoardProps) {
   const [filters, setFilters] = useState(initialQuestBoardFilters)
   const visibleTasks = useMemo(() => filterTasks(tasks, filters), [filters, tasks])
   const sphereOptions = useMemo<SelectOption[]>(
@@ -116,6 +118,12 @@ export function QuestBoard({ spheres, tasks }: QuestBoardProps) {
                 <p>Очки: {task.planned_score}</p>
                 <p>Ставка: {task.planned_rate}</p>
               </CardContent>
+              {onEdit || (onArchive && task.status !== 'archived') ? (
+                <CardFooter>
+                  {onEdit ? <Button size="sm" variant="secondary" onClick={() => onEdit(task)}>Редактировать</Button> : null}
+                  {onArchive && task.status !== 'archived' ? <Button size="sm" variant="ghost" onClick={() => onArchive(task)}>В архив</Button> : null}
+                </CardFooter>
+              ) : null}
             </Card>
           ))}
         </section>
