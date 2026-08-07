@@ -1,3 +1,4 @@
+import { forwardRef } from 'react'
 import type { ButtonHTMLAttributes, PropsWithChildren } from 'react'
 
 import { cn } from '../lib/cn'
@@ -23,10 +24,14 @@ const sizeClasses: Record<ButtonSize, string> = {
   sm: 'px-3 py-2 text-xs',
 }
 
-export function Button({ children, className, size = 'md', type = 'button', variant = 'primary', ...props }: ButtonProps) {
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
+  { children, className, size = 'md', type = 'button', variant = 'primary', ...props },
+  ref,
+) {
   return (
     <button
       {...props}
+      ref={ref}
       type={type}
       className={cn(
         'inline-flex items-center justify-center rounded-full font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/80 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 disabled:cursor-not-allowed disabled:opacity-60',
@@ -38,4 +43,4 @@ export function Button({ children, className, size = 'md', type = 'button', vari
       {children}
     </button>
   )
-}
+})

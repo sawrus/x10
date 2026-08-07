@@ -6,6 +6,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { chromium } from 'playwright-core'
+import AxeBuilder from '@axe-core/playwright'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const webDir = path.resolve(__dirname, '..')
@@ -39,7 +40,7 @@ function pipeOutput(processHandle, label) {
 }
 
 function spawnProcess(command, args, options) {
-  const child = spawn(command, args, options)
+  const child = spawn(command, args, { ...options, detached: true })
   pipeOutput(child, options.label)
   return child
 }
@@ -111,6 +112,18 @@ async function takeScreenshot(page, name) {
   })
 }
 
+async function assertNoCriticalAccessibilityViolations(page, label) {
+  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
+  const blockingViolations = results.violations.filter((violation) =>
+    violation.impact === 'critical' || violation.impact === 'serious')
+
+  assert.deepEqual(
+    blockingViolations.map(({ help, id, impact, nodes }) => ({ help, id, impact, targets: nodes.map((node) => node.target) })),
+    [],
+    `${label} has blocking accessibility violations`,
+  )
+}
+
 async function waitForInputValue(locator, expectedValue, timeoutMs = 5_000) {
   const startedAt = Date.now()
 
@@ -130,11 +143,19 @@ async function stopProcess(processHandle) {
     return
   }
 
-  processHandle.kill('SIGTERM')
+  const terminate = (signal) => {
+    try {
+      process.kill(-processHandle.pid, signal)
+    } catch {
+      processHandle.kill(signal)
+    }
+  }
+
+  terminate('SIGTERM')
 
   await new Promise((resolve) => {
     const timer = setTimeout(() => {
-      processHandle.kill('SIGKILL')
+      terminate('SIGKILL')
       resolve()
     }, 5_000)
 
@@ -414,9 +435,54 @@ try {
   const context = await browser.newContext({
     viewport: { width: 1440, height: 1100 },
   })
+  const page = await context.newPage()
+
+  await page.goto(frontendUrl, { waitUntil: 'networkidle' })
+  await page.getByRole('link', { name: 'Character', exact: true }).click()
+  await page.getByRole('heading', { name: 'Здесь появится ваш персонаж' }).waitFor()
+  await assertNoCriticalAccessibilityViolations(page, 'empty profile')
+  await takeScreenshot(page, 'empty-profile.png')
+
+  const initialSpheresResponse = await context.request.get(`${backendUrl}/api/v2/spheres`)
+  assert.equal(initialSpheresResponse.status(), 200)
+  const starterSpheres = await initialSpheresResponse.json()
+  for (const sphere of starterSpheres) {
+    const deleteStarterSphereResponse = await context.request.delete(`${backendUrl}/api/v2/spheres/${sphere.id}`)
+    assert.equal(deleteStarterSphereResponse.status(), 204)
+  }
+  await page.getByRole('link', { name: 'Spheres', exact: true }).click()
+  await page.getByRole('heading', { name: 'Сферы жизни' }).waitFor()
+  await page.getByRole('heading', { name: 'Начните с одной важной сферы' }).waitFor()
+  await assertNoCriticalAccessibilityViolations(page, 'empty spheres')
+  await takeScreenshot(page, 'empty-spheres.png')
+
+  await page.getByRole('link', { name: 'History', exact: true }).click()
+  await page.getByRole('heading', { name: 'В хронике пока тихо' }).waitFor()
+  await assertNoCriticalAccessibilityViolations(page, 'empty history')
+  await takeScreenshot(page, 'empty-history.png')
+
+  const emptyProfileResponse = await context.request.post(`${backendUrl}/api/v2/profiles`, {
+    data: {
+      birth_date: '1992-03-14',
+      full_name: 'Empty State Hero',
+      occupation: 'explorer',
+      timezone: 'Europe/Samara',
+    },
+  })
+  assert.equal(emptyProfileResponse.status(), 201)
+  const emptyProfile = await emptyProfileResponse.json()
+  await page.evaluate((profileId) => {
+    localStorage.setItem('x10-game-app', JSON.stringify({ state: { profileId }, version: 0 }))
+  }, emptyProfile.id)
+  await page.reload({ waitUntil: 'networkidle' })
+  await page.getByRole('link', { name: 'Quests', exact: true }).click()
+  await page.getByRole('heading', { name: 'У героя пока нет квестов' }).waitFor()
+  await assertNoCriticalAccessibilityViolations(page, 'empty quests')
+  await takeScreenshot(page, 'empty-quests.png')
+
+  await page.evaluate(() => localStorage.removeItem('x10-game-app'))
   await runSpheresApiScenario(context.request)
   await runTasksApiScenario(context.request)
-  const page = await context.newPage()
 
   await page.goto(frontendUrl, { waitUntil: 'networkidle' })
   await page.getByRole('heading', { name: 'X10 Game Frontend' }).waitFor()
@@ -597,35 +663,77 @@ try {
 
   await page.getByRole('link', { name: 'Quests', exact: true }).click()
   await page.getByRole('heading', { name: 'Доска квестов' }).waitFor()
-  await page.getByText('В журнале: 4 из 4 квестов.').waitFor()
+  await page.getByRole('heading', { name: 'Добавить следующий шаг' }).waitFor()
+  await takeScreenshot(page, 'quest-create-form.png')
+  await page.getByRole('button', { name: 'Создать квест' }).click()
+  await page.getByText('Введите название квеста.').waitFor()
+  await page.getByLabel('Название квеста').fill('UI Created Quest')
+  await page.getByLabel('Плановые очки').fill('4')
+  await page.getByLabel('Плановая ставка').fill('25')
+  await page.getByRole('button', { name: 'Создать квест' }).click()
+  await page.getByText('Квест добавлен. Новый шаг уже появился в журнале.').waitFor()
+  await page.getByRole('heading', { name: 'UI Created Quest', exact: true }).waitFor()
+  await assertNoCriticalAccessibilityViolations(page, 'create quest form')
+  await takeScreenshot(page, 'quest-created.png')
+  await page.getByText('В журнале: 5 из 5 квестов.').waitFor()
   await page.getByRole('heading', { name: 'Morning Focus Ritual', exact: true }).waitFor()
   await page.getByRole('heading', { name: 'Weekly Finance Review', exact: true }).waitFor()
   await page.getByRole('heading', { name: 'Monthly Declutter', exact: true }).waitFor()
   await page.getByRole('heading', { name: 'Annual Vision Quest', exact: true }).waitFor()
+
+  let uiQuestCard = page.getByRole('heading', { name: 'UI Created Quest', exact: true }).locator('xpath=ancestor::div[.//button[normalize-space()="Редактировать"]][1]')
+  await uiQuestCard.getByRole('button', { name: 'Редактировать' }).click()
+  const editDialog = page.getByRole('dialog', { name: 'Редактировать: UI Created Quest' })
+  await editDialog.waitFor()
+  await assert.equal(await editDialog.getByLabel('Название квеста в редакторе').evaluate((element) => element === document.activeElement), true)
+  await editDialog.getByLabel('Название квеста в редакторе').fill('UI Edited Quest')
+  await editDialog.getByLabel('Плановые очки в редакторе').fill('5')
+  await assertNoCriticalAccessibilityViolations(page, 'edit quest dialog')
+  await takeScreenshot(page, 'quest-edit-dialog.png')
+  await editDialog.getByRole('button', { name: 'Сохранить изменения' }).click()
+  await page.getByText('Квест обновлён. Маршрут героя стал точнее.').waitFor()
+  await page.getByRole('heading', { name: 'UI Edited Quest', exact: true }).waitFor()
+  await takeScreenshot(page, 'quest-edited.png')
+
+  uiQuestCard = page.getByRole('heading', { name: 'UI Edited Quest', exact: true }).locator('xpath=ancestor::div[.//button[normalize-space()="Редактировать"]][1]')
+  await uiQuestCard.getByRole('button', { name: 'В архив' }).click()
+  const archiveDialog = page.getByRole('dialog', { name: 'Архивировать квест?' })
+  await archiveDialog.waitFor()
+  await assertNoCriticalAccessibilityViolations(page, 'archive quest confirmation')
+  await takeScreenshot(page, 'quest-archive-confirmation.png')
+  await archiveDialog.getByRole('button', { name: 'Оставить активным' }).click()
+  await assert.equal(await archiveDialog.count(), 0)
+  await uiQuestCard.getByRole('button', { name: 'В архив' }).click()
+  await page.getByRole('dialog', { name: 'Архивировать квест?' }).getByRole('button', { name: 'Архивировать' }).click()
+  await page.getByText('Квест перенесён в архив. Его история остаётся с героем.').waitFor()
+  await page.getByRole('heading', { name: 'UI Edited Quest', exact: true }).waitFor()
+  await assert.equal(await uiQuestCard.getByRole('button', { name: 'В архив' }).count(), 0)
+  await takeScreenshot(page, 'quest-archived.png')
   await takeScreenshot(page, 'quests.png')
 
-  await page.getByLabel('Сфера').selectOption({ label: 'Quest Board Focus' })
-  await page.getByText('В журнале: 2 из 4 квестов.').waitFor()
+  const questFilters = page.getByRole('heading', { name: 'Доска квестов' }).locator('xpath=ancestor::div[.//select][1]')
+  await questFilters.getByLabel('Сфера').selectOption({ label: 'Quest Board Focus' })
+  await page.getByText('В журнале: 2 из 5 квестов.').waitFor()
   await page.getByRole('heading', { name: 'Morning Focus Ritual', exact: true }).waitFor()
   await assert.equal(await page.getByRole('heading', { name: 'Monthly Declutter', exact: true }).count(), 0)
 
-  await page.getByLabel('Сфера').selectOption('all')
-  await page.getByLabel('Тип').selectOption('negative')
-  await page.getByText('В журнале: 1 из 4 квестов.').waitFor()
+  await questFilters.getByLabel('Сфера').selectOption('all')
+  await questFilters.getByLabel('Тип').selectOption('negative')
+  await page.getByText('В журнале: 1 из 5 квестов.').waitFor()
   await page.getByRole('heading', { name: 'Monthly Declutter', exact: true }).waitFor()
 
-  await page.getByLabel('Тип').selectOption('all')
-  await page.getByLabel('Статус').selectOption('archived')
+  await questFilters.getByLabel('Тип').selectOption('all')
+  await questFilters.getByLabel('Статус').selectOption('archived')
   await page.getByRole('heading', { name: 'Weekly Finance Review', exact: true }).waitFor()
   await assert.equal(await page.getByRole('heading', { name: 'Morning Focus Ritual', exact: true }).count(), 0)
 
-  await page.getByLabel('Статус').selectOption('all')
-  await page.getByLabel('Ритм').selectOption('year')
+  await questFilters.getByLabel('Статус').selectOption('all')
+  await questFilters.getByLabel('Ритм').selectOption('year')
   await page.getByRole('heading', { name: 'Annual Vision Quest', exact: true }).waitFor()
   await takeScreenshot(page, 'quests-filtered.png')
 
   await page.getByRole('link', { name: 'History', exact: true }).click()
-  await page.getByRole('heading', { name: 'Progress history route is ready' }).waitFor()
+  await page.getByRole('heading', { name: 'В хронике пока тихо' }).waitFor()
   await takeScreenshot(page, 'history.png')
 
   await page.getByRole('link', { name: 'Onboarding', exact: true }).click()

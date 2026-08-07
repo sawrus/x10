@@ -1,13 +1,14 @@
 {
   "name": "x10-game-frontend",
   "private": true,
-  "version": "0.4.8",
+  "version": "0.4.11",
   "type": "module",
   "scripts": {
     "check": "npm run lint && npm run build",
     "dev": "vite --host 0.0.0.0",
     "typecheck": "tsc -b --pretty false",
     "lint": "node ./scripts/lint.mjs",
+    "test": "vitest run",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview"
   },
@@ -19,14 +20,19 @@
     "zustand": "^5.0.9"
   },
   "devDependencies": {
+    "@testing-library/jest-dom": "^7.0.0",
+    "@testing-library/react": "^16.3.2",
+    "@testing-library/user-event": "^14.6.3",
     "@types/node": "^24.10.1",
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^4.7.0",
     "autoprefixer": "^10.4.22",
+    "jsdom": "^29.1.1",
     "postcss": "^8.5.6",
     "tailwindcss": "^3.4.18",
     "typescript": "^5.9.3",
-    "vite": "^5.4.19"
+    "vite": "^5.4.19",
+    "vitest": "^4.1.10"
   }
 }

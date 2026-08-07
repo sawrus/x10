@@ -1,36 +1,65 @@
-import { useEffect, useId } from 'react'
-import type { PropsWithChildren, ReactNode } from 'react'
+import { useEffect, useId, useRef } from 'react'
+import type { PropsWithChildren, ReactNode, RefObject } from 'react'
 import { createPortal } from 'react-dom'
 
 import { cn } from '../lib/cn'
 import { Button } from './Button'
 
 export type ModalProps = PropsWithChildren<{
+  closeLabel?: string
   description?: string
   footer?: ReactNode
+  initialFocusRef?: RefObject<HTMLElement | null>
   onClose: () => void
   open: boolean
   title: string
 }>
 
-export function Modal({ children, description, footer, onClose, open, title }: ModalProps) {
+const focusableSelector = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+export function Modal({ children, closeLabel = 'Close', description, footer, initialFocusRef, onClose, open, title }: ModalProps) {
   const titleId = useId()
   const descriptionId = useId()
+  const dialogRef = useRef<HTMLDivElement | null>(null)
+  const triggerRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     if (!open) {
       return undefined
     }
 
+    triggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const focusTarget = initialFocusRef?.current ?? dialogRef.current?.querySelector<HTMLElement>(focusableSelector)
+    focusTarget?.focus()
+
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         onClose()
+        return
+      }
+
+      if (event.key === 'Tab' && dialogRef.current) {
+        const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(focusableSelector))
+        if (!focusable.length) return
+        const first = focusable[0]
+        const last = focusable[focusable.length - 1]
+
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault()
+          last.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first.focus()
+        }
       }
     }
 
     window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [onClose, open])
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      triggerRef.current?.focus()
+    }
+  }, [initialFocusRef, onClose, open])
 
   if (!open || typeof document === 'undefined') {
     return null
@@ -49,7 +78,7 @@ export function Modal({ children, description, footer, onClose, open, title }: M
         }
       }}
     >
-      <div className="w-full max-w-lg rounded-[2rem] border border-white/10 bg-slate-900 p-6 shadow-2xl shadow-slate-950/60">
+      <div ref={dialogRef} className="w-full max-w-lg rounded-[2rem] border border-white/10 bg-slate-900 p-6 shadow-2xl shadow-slate-950/60">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 id={titleId} className="text-2xl font-black tracking-tight text-slate-50">
@@ -61,8 +90,8 @@ export function Modal({ children, description, footer, onClose, open, title }: M
               </p>
             ) : null}
           </div>
-          <Button aria-label="Close modal" size="sm" variant="ghost" onClick={onClose}>
-            Close
+          <Button aria-label={closeLabel} size="sm" variant="ghost" onClick={onClose}>
+            {closeLabel}
           </Button>
         </div>
 

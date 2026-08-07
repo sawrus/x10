@@ -1,8 +1,13 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+
 import { useAppStore } from '../../../app/store'
-import { useTasksQuery } from '../../../features/quests'
+import type { Task, UpdateTaskDto } from '../../../entities/task'
+import { ArchiveQuestDialog, CreateQuestForm, EditQuestDialog, useCreateTaskMutation, useTasksQuery, useUpdateTaskMutation } from '../../../features/quests'
 import { useSpheresQuery } from '../../../features/spheres'
 import { isApiError } from '../../../shared/api'
-import { Badge, Card, CardDescription, CardHeader, CardTitle } from '../../../shared/ui'
+import { routes } from '../../../shared/config/routes'
+import { Button, Card, CardDescription, CardTitle, EmptyState } from '../../../shared/ui'
 import { QuestBoard } from '../../../widgets/quest-board'
 
 function errorMessage(error: Error | null): string | null {
@@ -14,19 +19,32 @@ function errorMessage(error: Error | null): string | null {
 }
 
 export function QuestsPage() {
+  const [feedback, setFeedback] = useState<string | null>(null)
+  const [editingTask, setEditingTask] = useState<Task | null>(null)
+  const [archivingTask, setArchivingTask] = useState<Task | null>(null)
   const profileId = useAppStore((state) => state.profileId)
   const tasksQuery = useTasksQuery(profileId ?? '', { retry: false })
   const spheresQuery = useSpheresQuery({ retry: false })
+  const createTaskMutation = useCreateTaskMutation({
+    onSuccess: () => setFeedback('Квест добавлен. Новый шаг уже появился в журнале.'),
+  })
+  const updateTaskMutation = useUpdateTaskMutation()
+
+  async function updateSelectedTask(task: Task, payload: UpdateTaskDto, successMessage: string) {
+    await updateTaskMutation.mutateAsync({ payload, profileId: task.profile_id, taskId: task.id })
+    setEditingTask(null)
+    setArchivingTask(null)
+    setFeedback(successMessage)
+  }
 
   if (!profileId) {
     return (
-      <Card>
-        <CardHeader>
-          <Badge>hero required</Badge>
-          <CardTitle className="mt-2">Сначала выберите героя</CardTitle>
-          <CardDescription>Доска показывает квесты активного персонажа. Откройте карточку героя, чтобы продолжить.</CardDescription>
-        </CardHeader>
-      </Card>
+      <EmptyState
+        action={<Link to={routes.character}><Button>Выбрать героя</Button></Link>}
+        description="Доска бережно хранит квесты каждого персонажа отдельно. Выберите или создайте героя, чтобы продолжить."
+        eyebrow="нужен герой"
+        title="Сначала выберите героя"
+      />
     )
   }
 
@@ -50,6 +68,36 @@ export function QuestsPage() {
   }
 
   return (
-    <QuestBoard spheres={spheresQuery.data ?? []} tasks={tasksQuery.data ?? []} />
+    <div className="space-y-6">
+      {feedback ? <Card className="border-emerald-400/30 bg-emerald-400/10" role="status"><CardDescription>{feedback}</CardDescription></Card> : null}
+      <CreateQuestForm
+        isSaving={createTaskMutation.isPending}
+        onSubmit={async (payload) => {
+          setFeedback(null)
+          await createTaskMutation.mutateAsync(payload)
+        }}
+        profileId={profileId}
+        spheres={spheresQuery.data ?? []}
+        submitError={createTaskMutation.error}
+      />
+      <QuestBoard onArchive={setArchivingTask} onEdit={setEditingTask} spheres={spheresQuery.data ?? []} tasks={tasksQuery.data ?? []} />
+      <EditQuestDialog
+        error={updateTaskMutation.error}
+        isSaving={updateTaskMutation.isPending}
+        onClose={() => { setEditingTask(null); updateTaskMutation.reset() }}
+        onSubmit={(payload) => editingTask ? updateSelectedTask(editingTask, payload, 'Квест обновлён. Маршрут героя стал точнее.') : Promise.resolve()}
+        open={Boolean(editingTask)}
+        spheres={spheresQuery.data ?? []}
+        task={editingTask}
+      />
+      <ArchiveQuestDialog
+        error={updateTaskMutation.error}
+        isSaving={updateTaskMutation.isPending}
+        onClose={() => { setArchivingTask(null); updateTaskMutation.reset() }}
+        onConfirm={() => archivingTask ? updateSelectedTask(archivingTask, { status: 'archived' }, 'Квест перенесён в архив. Его история остаётся с героем.') : Promise.resolve()}
+        open={Boolean(archivingTask)}
+        task={archivingTask}
+      />
+    </div>
   )
 }

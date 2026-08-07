@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.4.11
+
+- added a reusable supporting Empty State for profiles, spheres, quests, and history
+- distinguishes an empty quest journal from a filter with no matches and keeps History intentionally static until its API epic
+- expanded the clean-database Playwright flow with four empty-page accessibility checks and screenshots
+
+## 0.4.10
+
+- added accessible Edit Quest and Archive Quest dialogs backed by the existing task update mutation
+- keeps archived quests in the journal, removes repeat archive actions, and intentionally omits hard deletion from the game UI
+- hardened the shared Modal with focus entry, trapping, Escape handling, and trigger focus restoration
+
+## 0.4.9
+
+- added a validated inline Create Quest form backed by the existing profile-scoped task mutation
+- refreshes the Quest Board after creation and provides accessible validation, pending, API error, and success feedback
+- introduced React component tests and Playwright accessibility checks, plus create-form and created-quest screenshots
+
 ## 0.4.8
 
 - added an RPG-style Quest Board for the active hero, backed by the existing task and sphere queries

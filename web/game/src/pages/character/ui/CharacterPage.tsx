@@ -20,7 +20,7 @@ import {
   useUploadCurrentProfilePhoto,
 } from '../../../features/profile-photo'
 import { isApiError } from '../../../shared/api'
-import { Badge, Button, Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, Select } from '../../../shared/ui'
+import { Badge, Button, Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, EmptyState, Select } from '../../../shared/ui'
 
 export function CharacterPage() {
   const profileId = useAppStore((state) => state.profileId)
@@ -313,6 +313,16 @@ function ProfileRosterCard({
   ]
   const hasProfiles = profiles.length > 0
   const openButtonLabel = currentProfileId ? 'Open selected hero' : 'Continue with selected hero'
+
+  if (!isLoading && !isError && !hasProfiles) {
+    return (
+      <EmptyState
+        description="Создайте первого героя в форме ниже. Это спокойное начало: имя и детали карточки можно будет обновить позже."
+        eyebrow="первый герой"
+        title="Здесь появится ваш персонаж"
+      />
+    )
+  }
 
   return (
     <Card className="border-cyan-300/20 bg-white/10 shadow-2xl shadow-cyan-950/20">

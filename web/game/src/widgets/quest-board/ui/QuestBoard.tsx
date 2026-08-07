@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 
 import type { Sphere } from '../../../entities/sphere'
 import type { Task } from '../../../entities/task'
-import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, Select, type SelectOption } from '../../../shared/ui'
+import { Badge, Button, Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, EmptyState, Select, type SelectOption } from '../../../shared/ui'
 import {
   allFilterValue,
   cadenceLabels,
@@ -15,6 +15,8 @@ import {
 } from '../model/filters'
 
 type QuestBoardProps = {
+  onArchive?: (task: Task) => void
+  onEdit?: (task: Task) => void
   spheres: Sphere[]
   tasks: Task[]
 }
@@ -35,7 +37,7 @@ const cadenceOptions: SelectOption[] = [
   ...Object.entries(cadenceLabels).map(([value, label]) => ({ label, value })),
 ]
 
-export function QuestBoard({ spheres, tasks }: QuestBoardProps) {
+export function QuestBoard({ onArchive, onEdit, spheres, tasks }: QuestBoardProps) {
   const [filters, setFilters] = useState(initialQuestBoardFilters)
   const visibleTasks = useMemo(() => filterTasks(tasks, filters), [filters, tasks])
   const sphereOptions = useMemo<SelectOption[]>(
@@ -90,14 +92,18 @@ export function QuestBoard({ spheres, tasks }: QuestBoardProps) {
         </CardContent>
       </Card>
 
-      {visibleTasks.length === 0 ? (
-        <Card>
-          <CardHeader>
-            <Badge>quiet journal</Badge>
-            <CardTitle className="mt-2 text-2xl">Квестов по этим условиям нет</CardTitle>
-            <CardDescription>Измените фильтры, чтобы увидеть другие задания героя.</CardDescription>
-          </CardHeader>
-        </Card>
+      {tasks.length === 0 ? (
+        <EmptyState
+          description="Начните с небольшого шага выше. Первый квест не обязан быть идеальным — его всегда можно изменить."
+          eyebrow="чистый журнал"
+          title="У героя пока нет квестов"
+        />
+      ) : visibleTasks.length === 0 ? (
+        <EmptyState
+          description="Попробуйте изменить один из фильтров — остальные квесты героя по-прежнему на месте."
+          eyebrow="ничего не потеряно"
+          title="Квестов по этим условиям нет"
+        />
       ) : (
         <section aria-label="Список квестов" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {visibleTasks.map((task) => (
@@ -116,6 +122,12 @@ export function QuestBoard({ spheres, tasks }: QuestBoardProps) {
                 <p>Очки: {task.planned_score}</p>
                 <p>Ставка: {task.planned_rate}</p>
               </CardContent>
+              {onEdit || (onArchive && task.status !== 'archived') ? (
+                <CardFooter>
+                  {onEdit ? <Button size="sm" variant="secondary" onClick={() => onEdit(task)}>Редактировать</Button> : null}
+                  {onArchive && task.status !== 'archived' ? <Button size="sm" variant="ghost" onClick={() => onArchive(task)}>В архив</Button> : null}
+                </CardFooter>
+              ) : null}
             </Card>
           ))}
         </section>
