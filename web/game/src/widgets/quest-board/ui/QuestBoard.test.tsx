@@ -12,6 +12,17 @@ const task: Task = {
 }
 
 describe('QuestBoard actions', () => {
+  it('distinguishes an empty journal from an empty filter result', async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(<QuestBoard spheres={[]} tasks={[]} />)
+    expect(screen.getByRole('heading', { name: 'У героя пока нет квестов' })).toBeVisible()
+
+    rerender(<QuestBoard spheres={[]} tasks={[task]} />)
+    await user.selectOptions(screen.getByLabelText('Тип'), 'negative')
+    expect(screen.getByRole('heading', { name: 'Квестов по этим условиям нет' })).toBeVisible()
+    expect(screen.getByText(/остальные квесты героя/)).toBeVisible()
+  })
+
   it('offers edit and archive actions for an active quest', async () => {
     const user = userEvent.setup()
     const onArchive = vi.fn()

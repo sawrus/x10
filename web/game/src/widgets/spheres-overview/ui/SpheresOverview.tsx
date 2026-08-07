@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 
 import type { Sphere } from '../../../entities/sphere'
-import { Badge, Button, Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, Input } from '../../../shared/ui'
+import { Badge, Button, Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, EmptyState, Input } from '../../../shared/ui'
 
 type SphereFormValues = {
   name: string
@@ -142,13 +142,11 @@ export function SpheresOverview({
       ) : null}
 
       {!isLoading && !loadError && spheres.length === 0 ? (
-        <Card>
-          <CardHeader>
-            <Badge>first attribute</Badge>
-            <CardTitle className="mt-2 text-2xl">Начните с одной важной сферы</CardTitle>
-            <CardDescription>Добавьте, например, здоровье, отношения или карьеру. Позже вес можно спокойно изменить.</CardDescription>
-          </CardHeader>
-        </Card>
+        <EmptyState
+          description="Добавьте, например, здоровье, отношения или карьеру. Позже название и вес можно спокойно изменить."
+          eyebrow="первая характеристика"
+          title="Начните с одной важной сферы"
+        />
       ) : null}
 
       {spheres.length > 0 ? (

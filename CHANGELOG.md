@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.11
+
+- added a reusable supporting Empty State for profiles, spheres, quests, and history
+- distinguishes an empty quest journal from a filter with no matches and keeps History intentionally static until its API epic
+- expanded the clean-database Playwright flow with four empty-page accessibility checks and screenshots
+
 ## 0.4.10
 
 - added accessible Edit Quest and Archive Quest dialogs backed by the existing task update mutation

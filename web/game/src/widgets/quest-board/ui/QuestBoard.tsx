@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 
 import type { Sphere } from '../../../entities/sphere'
 import type { Task } from '../../../entities/task'
-import { Badge, Button, Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, Select, type SelectOption } from '../../../shared/ui'
+import { Badge, Button, Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, EmptyState, Select, type SelectOption } from '../../../shared/ui'
 import {
   allFilterValue,
   cadenceLabels,
@@ -92,14 +92,18 @@ export function QuestBoard({ onArchive, onEdit, spheres, tasks }: QuestBoardProp
         </CardContent>
       </Card>
 
-      {visibleTasks.length === 0 ? (
-        <Card>
-          <CardHeader>
-            <Badge>quiet journal</Badge>
-            <CardTitle className="mt-2 text-2xl">Квестов по этим условиям нет</CardTitle>
-            <CardDescription>Измените фильтры, чтобы увидеть другие задания героя.</CardDescription>
-          </CardHeader>
-        </Card>
+      {tasks.length === 0 ? (
+        <EmptyState
+          description="Начните с небольшого шага выше. Первый квест не обязан быть идеальным — его всегда можно изменить."
+          eyebrow="чистый журнал"
+          title="У героя пока нет квестов"
+        />
+      ) : visibleTasks.length === 0 ? (
+        <EmptyState
+          description="Попробуйте изменить один из фильтров — остальные квесты героя по-прежнему на месте."
+          eyebrow="ничего не потеряно"
+          title="Квестов по этим условиям нет"
+        />
       ) : (
         <section aria-label="Список квестов" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {visibleTasks.map((task) => (

@@ -26,10 +26,13 @@
 - [x] 01-09 Quest create form
 - [x] 01-10 Quest edit/archive
 - [x] 01-11 App shell navigation
-- [ ] 01-12 Empty states
+- [x] 01-12 Empty states
 
 ### Последний рабочий инкремент
 
+- общий EmptyState объединяет мягкие состояния профиля, сфер, пустого журнала квестов и пока статичной истории
+- Quest Board различает отсутствие квестов у героя и пустой результат фильтра; History предлагает вернуться к квестам без преждевременного API
+- Playwright снимает четыре empty-state страницы до seeding временной БД и проверяет их через axe
 - карточки Quest Board открывают доступный EditQuestDialog для всех изменяемых полей и отдельное подтверждение архива
 - архивирование использует `PATCH status: archived`; hard delete не показывается, а архивированный квест остаётся доступен для редактирования
 - общий Modal получил initial focus, focus trap, Escape и возврат фокуса; Vitest и Playwright покрывают edit/archive lifecycle

@@ -1,11 +1,13 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 
 import { useAppStore } from '../../../app/store'
 import type { Task, UpdateTaskDto } from '../../../entities/task'
 import { ArchiveQuestDialog, CreateQuestForm, EditQuestDialog, useCreateTaskMutation, useTasksQuery, useUpdateTaskMutation } from '../../../features/quests'
 import { useSpheresQuery } from '../../../features/spheres'
 import { isApiError } from '../../../shared/api'
-import { Badge, Card, CardDescription, CardHeader, CardTitle } from '../../../shared/ui'
+import { routes } from '../../../shared/config/routes'
+import { Button, Card, CardDescription, CardTitle, EmptyState } from '../../../shared/ui'
 import { QuestBoard } from '../../../widgets/quest-board'
 
 function errorMessage(error: Error | null): string | null {
@@ -37,13 +39,12 @@ export function QuestsPage() {
 
   if (!profileId) {
     return (
-      <Card>
-        <CardHeader>
-          <Badge>hero required</Badge>
-          <CardTitle className="mt-2">Сначала выберите героя</CardTitle>
-          <CardDescription>Доска показывает квесты активного персонажа. Откройте карточку героя, чтобы продолжить.</CardDescription>
-        </CardHeader>
-      </Card>
+      <EmptyState
+        action={<Link to={routes.character}><Button>Выбрать героя</Button></Link>}
+        description="Доска бережно хранит квесты каждого персонажа отдельно. Выберите или создайте героя, чтобы продолжить."
+        eyebrow="нужен герой"
+        title="Сначала выберите героя"
+      />
     )
   }
 

@@ -2,7 +2,7 @@
 
 `x10` is a Rust + SQLite service that now ships a Vuetify-based CRUD admin panel at `/`, a React-based game frontend at `/game`, and the existing progression API under `/api/v2`.
 
-## What Ships In `0.4.8`
+## What Ships In `0.4.11`
 
 - Vuetify admin panel served from `/`
 - separate React game frontend served from `/game`
@@ -14,6 +14,8 @@
 - typed Spheres API hooks for list/detail reads and create/update/delete actions in the React game client
 - typed profile-scoped Task API hooks for list/detail reads and create/update/delete actions in the React game client
 - RPG-style Quest Board for the selected hero with local sphere, kind, status, and cadence filters
+- inline quest creation plus accessible edit and confirmed archive flows
+- supporting empty states for profiles, spheres, quests, and history
 
 ## Quick Start
 
@@ -131,13 +133,15 @@ The service reads configuration from [src/config.rs](/home/lab/work/sawrus/x10/s
 | `make web-build` | Build the admin and game frontend bundles |
 | `make web-test` | Run frontend smoke checks |
 | `make game-build` | Build only the React game frontend into `web/game/dist` |
+| `make game-test` | Run React game unit and interaction tests with Vitest |
 | `make game-dev` | Start the React game frontend dev server |
 | `make game-start` | Alias for `make game-stack` |
 | `make game-stack` | Start backend and React game frontend together with local fallback admin env vars |
 | `make game-stop` | Stop stale backend and game frontend processes and free ports `3000` and `5173` |
 | `cd web/game && npm run typecheck` | Run the React game TypeScript project checks |
 | `cd web/game && npm run lint` | Run the lightweight React game lint gate for `console.log`/`debugger` regressions |
-| `cd web/game && npm run check` | Run the React game frontend verification chain used for epic-00 foundation |
+| `cd web/game && npm test` | Run React component and interaction tests |
+| `cd web/game && npm run check` | Run the React game frontend lint and build verification chain |
 | `make actor-id` | Create a demo profile and print a usable `X-Actor-Id` |
 | `make clean` | Remove Cargo build artifacts |
 
@@ -148,7 +152,7 @@ The service reads configuration from [src/config.rs](/home/lab/work/sawrus/x10/s
 - `web/game/src/app/store/useAppStore.ts` owns persisted profile context, UI flags, and local game settings for the game shell
 - `web/game/src/shared/ui/` contains the reusable primitives used by the game skeleton
 - `web/game/src/shared/lib/game-event-bus.ts` defines the typed React-to-Phaser event contract for future epics
-- `web/game/package.json` exposes `typecheck`, `lint`, `build`, and `check` scripts for the standalone React game workspace
+- `web/game/package.json` exposes `typecheck`, `lint`, `test`, `build`, and `check` scripts for the standalone React game workspace
 - the Character route now restores the last selected hero after refresh, shows saved heroes with created or updated dates, and can switch the open card to another saved hero from a roster fed by `GET /api/v2/profiles`
 - for standalone game frontend work, set `VITE_API_BASE_URL` when the API is not served from `http://127.0.0.1:3000`
 - the current `web/game` `lint` script is intentionally lightweight because the repository does not yet contain a full ESLint stack for that package

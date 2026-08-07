@@ -435,9 +435,54 @@ try {
   const context = await browser.newContext({
     viewport: { width: 1440, height: 1100 },
   })
+  const page = await context.newPage()
+
+  await page.goto(frontendUrl, { waitUntil: 'networkidle' })
+  await page.getByRole('link', { name: 'Character', exact: true }).click()
+  await page.getByRole('heading', { name: 'Здесь появится ваш персонаж' }).waitFor()
+  await assertNoCriticalAccessibilityViolations(page, 'empty profile')
+  await takeScreenshot(page, 'empty-profile.png')
+
+  const initialSpheresResponse = await context.request.get(`${backendUrl}/api/v2/spheres`)
+  assert.equal(initialSpheresResponse.status(), 200)
+  const starterSpheres = await initialSpheresResponse.json()
+  for (const sphere of starterSpheres) {
+    const deleteStarterSphereResponse = await context.request.delete(`${backendUrl}/api/v2/spheres/${sphere.id}`)
+    assert.equal(deleteStarterSphereResponse.status(), 204)
+  }
+  await page.getByRole('link', { name: 'Spheres', exact: true }).click()
+  await page.getByRole('heading', { name: 'Сферы жизни' }).waitFor()
+  await page.getByRole('heading', { name: 'Начните с одной важной сферы' }).waitFor()
+  await assertNoCriticalAccessibilityViolations(page, 'empty spheres')
+  await takeScreenshot(page, 'empty-spheres.png')
+
+  await page.getByRole('link', { name: 'History', exact: true }).click()
+  await page.getByRole('heading', { name: 'В хронике пока тихо' }).waitFor()
+  await assertNoCriticalAccessibilityViolations(page, 'empty history')
+  await takeScreenshot(page, 'empty-history.png')
+
+  const emptyProfileResponse = await context.request.post(`${backendUrl}/api/v2/profiles`, {
+    data: {
+      birth_date: '1992-03-14',
+      full_name: 'Empty State Hero',
+      occupation: 'explorer',
+      timezone: 'Europe/Samara',
+    },
+  })
+  assert.equal(emptyProfileResponse.status(), 201)
+  const emptyProfile = await emptyProfileResponse.json()
+  await page.evaluate((profileId) => {
+    localStorage.setItem('x10-game-app', JSON.stringify({ state: { profileId }, version: 0 }))
+  }, emptyProfile.id)
+  await page.reload({ waitUntil: 'networkidle' })
+  await page.getByRole('link', { name: 'Quests', exact: true }).click()
+  await page.getByRole('heading', { name: 'У героя пока нет квестов' }).waitFor()
+  await assertNoCriticalAccessibilityViolations(page, 'empty quests')
+  await takeScreenshot(page, 'empty-quests.png')
+
+  await page.evaluate(() => localStorage.removeItem('x10-game-app'))
   await runSpheresApiScenario(context.request)
   await runTasksApiScenario(context.request)
-  const page = await context.newPage()
 
   await page.goto(frontendUrl, { waitUntil: 'networkidle' })
   await page.getByRole('heading', { name: 'X10 Game Frontend' }).waitFor()
@@ -688,7 +733,7 @@ try {
   await takeScreenshot(page, 'quests-filtered.png')
 
   await page.getByRole('link', { name: 'History', exact: true }).click()
-  await page.getByRole('heading', { name: 'Progress history route is ready' }).waitFor()
+  await page.getByRole('heading', { name: 'В хронике пока тихо' }).waitFor()
   await takeScreenshot(page, 'history.png')
 
   await page.getByRole('link', { name: 'Onboarding', exact: true }).click()
