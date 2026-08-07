@@ -4,4 +4,4 @@ export { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 export { Input } from './Input'
 export { Modal } from './Modal'
 export { ProgressBar } from './ProgressBar'
-export { Select } from './Select'
+export { Select, type SelectOption } from './Select'

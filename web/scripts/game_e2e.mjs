@@ -324,6 +324,82 @@ async function runTasksApiScenario(apiRequest) {
   assert.equal((await finalListResponse.json()).some((task) => task.id === createdTask.id), false)
 }
 
+async function seedQuestBoardScenario(apiRequest, profileId) {
+  const actorHeaders = { 'x-actor-id': profileId }
+  const sphereResponse = await apiRequest.post(`${backendUrl}/api/v2/spheres`, {
+    data: {
+      name: 'Quest Board Focus',
+      weight: 4,
+    },
+  })
+  assert.equal(sphereResponse.status(), 201)
+  const sphere = await sphereResponse.json()
+
+  const taskDefinitions = [
+    {
+      cadence: 'day',
+      kind: 'positive',
+      planned_rate: 10,
+      planned_score: 3,
+      planned_weight: 2,
+      sphere_id: sphere.id,
+      title: 'Morning Focus Ritual',
+    },
+    {
+      cadence: 'week',
+      kind: 'positive',
+      planned_rate: 30,
+      planned_score: 4,
+      planned_weight: 3,
+      sphere_id: sphere.id,
+      title: 'Weekly Finance Review',
+    },
+    {
+      cadence: 'month',
+      kind: 'negative',
+      planned_rate: 15,
+      planned_score: 5,
+      planned_weight: 1,
+      sphere_id: null,
+      title: 'Monthly Declutter',
+    },
+    {
+      cadence: 'year',
+      kind: 'positive',
+      planned_rate: 100,
+      planned_score: 5,
+      planned_weight: 5,
+      sphere_id: null,
+      title: 'Annual Vision Quest',
+    },
+  ]
+
+  const tasks = []
+  for (const definition of taskDefinitions) {
+    const response = await apiRequest.post(`${backendUrl}/api/v2/tasks`, {
+      headers: actorHeaders,
+      data: {
+        ...definition,
+        profile_id: profileId,
+        starts_on: '2026-08-06',
+      },
+    })
+    assert.equal(response.status(), 201)
+    tasks.push(await response.json())
+  }
+
+  for (const [task, status] of [
+    [tasks[1], 'archived'],
+    [tasks[2], 'skipped'],
+  ]) {
+    const response = await apiRequest.patch(`${backendUrl}/api/v2/tasks/${task.id}`, {
+      headers: actorHeaders,
+      data: { status },
+    })
+    assert.equal(response.status(), 200)
+  }
+}
+
 let browser
 
 try {
@@ -381,7 +457,7 @@ try {
   await page.getByRole('link', { name: 'Character', exact: true }).click()
   await page.getByRole('heading', { name: 'Create the hero sheet' }).waitFor()
   await page.getByRole('heading', { name: 'Reopen an existing hero' }).waitFor()
-  await page.getByText('Create the first hero below and they will appear here.').waitFor()
+  await page.getByText('Pick a hero to open their character card.').waitFor()
   await page.getByRole('button', { name: 'Create character' }).click()
   await page.getByText('Full name is required.').waitFor()
   await page.getByText('Birth date is required.').waitFor()
@@ -512,9 +588,41 @@ try {
   await waitForInputValue(switchedEditor.getByLabel('Occupation'), 'senior programmer')
   await page.getByText('hero+updated@example.com').waitFor()
 
+  const profilesResponse = await context.request.get(`${backendUrl}/api/v2/profiles`)
+  assert.equal(profilesResponse.status(), 200)
+  const profiles = await profilesResponse.json()
+  const activeHero = profiles.find((profile) => profile.full_name === 'Test Hero')
+  assert.ok(activeHero?.id, 'Expected Test Hero to be available before seeding the Quest Board.')
+  await seedQuestBoardScenario(context.request, activeHero.id)
+
   await page.getByRole('link', { name: 'Quests', exact: true }).click()
-  await page.getByRole('heading', { name: 'Quest board route is wired' }).waitFor()
+  await page.getByRole('heading', { name: 'Доска квестов' }).waitFor()
+  await page.getByText('В журнале: 4 из 4 квестов.').waitFor()
+  await page.getByRole('heading', { name: 'Morning Focus Ritual', exact: true }).waitFor()
+  await page.getByRole('heading', { name: 'Weekly Finance Review', exact: true }).waitFor()
+  await page.getByRole('heading', { name: 'Monthly Declutter', exact: true }).waitFor()
+  await page.getByRole('heading', { name: 'Annual Vision Quest', exact: true }).waitFor()
   await takeScreenshot(page, 'quests.png')
+
+  await page.getByLabel('Сфера').selectOption({ label: 'Quest Board Focus' })
+  await page.getByText('В журнале: 2 из 4 квестов.').waitFor()
+  await page.getByRole('heading', { name: 'Morning Focus Ritual', exact: true }).waitFor()
+  await assert.equal(await page.getByRole('heading', { name: 'Monthly Declutter', exact: true }).count(), 0)
+
+  await page.getByLabel('Сфера').selectOption('all')
+  await page.getByLabel('Тип').selectOption('negative')
+  await page.getByText('В журнале: 1 из 4 квестов.').waitFor()
+  await page.getByRole('heading', { name: 'Monthly Declutter', exact: true }).waitFor()
+
+  await page.getByLabel('Тип').selectOption('all')
+  await page.getByLabel('Статус').selectOption('archived')
+  await page.getByRole('heading', { name: 'Weekly Finance Review', exact: true }).waitFor()
+  await assert.equal(await page.getByRole('heading', { name: 'Morning Focus Ritual', exact: true }).count(), 0)
+
+  await page.getByLabel('Статус').selectOption('all')
+  await page.getByLabel('Ритм').selectOption('year')
+  await page.getByRole('heading', { name: 'Annual Vision Quest', exact: true }).waitFor()
+  await takeScreenshot(page, 'quests-filtered.png')
 
   await page.getByRole('link', { name: 'History', exact: true }).click()
   await page.getByRole('heading', { name: 'Progress history route is ready' }).waitFor()

@@ -1,0 +1,125 @@
+import { useMemo, useState } from 'react'
+
+import type { Sphere } from '../../../entities/sphere'
+import type { Task } from '../../../entities/task'
+import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, Select, type SelectOption } from '../../../shared/ui'
+import {
+  allFilterValue,
+  cadenceLabels,
+  filterTasks,
+  findSphereName,
+  initialQuestBoardFilters,
+  kindLabels,
+  statusLabels,
+  unassignedSphereFilterValue,
+} from '../model/filters'
+
+type QuestBoardProps = {
+  spheres: Sphere[]
+  tasks: Task[]
+}
+
+const kindOptions: SelectOption[] = [
+  { label: 'Все типы', value: allFilterValue },
+  { label: kindLabels.positive, value: 'positive' },
+  { label: kindLabels.negative, value: 'negative' },
+]
+
+const statusOptions: SelectOption[] = [
+  { label: 'Все статусы', value: allFilterValue },
+  ...Object.entries(statusLabels).map(([value, label]) => ({ label, value })),
+]
+
+const cadenceOptions: SelectOption[] = [
+  { label: 'Любой ритм', value: allFilterValue },
+  ...Object.entries(cadenceLabels).map(([value, label]) => ({ label, value })),
+]
+
+export function QuestBoard({ spheres, tasks }: QuestBoardProps) {
+  const [filters, setFilters] = useState(initialQuestBoardFilters)
+  const visibleTasks = useMemo(() => filterTasks(tasks, filters), [filters, tasks])
+  const sphereOptions = useMemo<SelectOption[]>(
+    () => [
+      { label: 'Все сферы', value: allFilterValue },
+      { label: 'Без сферы', value: unassignedSphereFilterValue },
+      ...spheres.map((sphere) => ({ label: sphere.name, value: sphere.id })),
+    ],
+    [spheres],
+  )
+
+  return (
+    <div className="space-y-6">
+      <Card className="border-cyan-300/20 bg-white/10 shadow-2xl shadow-cyan-950/20">
+        <CardHeader>
+          <Badge tone="success">quest ledger</Badge>
+          <CardTitle className="mt-2">Доска квестов</CardTitle>
+          <CardDescription>
+            Выберите следующий шаг героя: фильтры меняют только вид списка и не затрагивают сохранённые задания.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <Select
+              label="Сфера"
+              options={sphereOptions}
+              value={filters.sphereId}
+              onChange={(event) => setFilters((current) => ({ ...current, sphereId: event.target.value }))}
+            />
+            <Select
+              label="Тип"
+              options={kindOptions}
+              value={filters.kind}
+              onChange={(event) => setFilters((current) => ({ ...current, kind: event.target.value as typeof filters.kind }))}
+            />
+            <Select
+              label="Статус"
+              options={statusOptions}
+              value={filters.status}
+              onChange={(event) => setFilters((current) => ({ ...current, status: event.target.value as typeof filters.status }))}
+            />
+            <Select
+              label="Ритм"
+              options={cadenceOptions}
+              value={filters.cadence}
+              onChange={(event) => setFilters((current) => ({ ...current, cadence: event.target.value as typeof filters.cadence }))}
+            />
+          </div>
+          <p className="mt-5 text-sm text-slate-300" role="status">
+            В журнале: {visibleTasks.length} из {tasks.length} квестов.
+          </p>
+        </CardContent>
+      </Card>
+
+      {visibleTasks.length === 0 ? (
+        <Card>
+          <CardHeader>
+            <Badge>quiet journal</Badge>
+            <CardTitle className="mt-2 text-2xl">Квестов по этим условиям нет</CardTitle>
+            <CardDescription>Измените фильтры, чтобы увидеть другие задания героя.</CardDescription>
+          </CardHeader>
+        </Card>
+      ) : (
+        <section aria-label="Список квестов" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {visibleTasks.map((task) => (
+            <Card key={task.id} className="flex min-h-64 flex-col border-white/10">
+              <CardHeader>
+                <div className="flex flex-wrap gap-2">
+                  <Badge tone={task.kind === 'positive' ? 'success' : 'danger'}>{kindLabels[task.kind]}</Badge>
+                  <Badge>{statusLabels[task.status]}</Badge>
+                </div>
+                <CardTitle className="mt-3 text-2xl">{task.title}</CardTitle>
+                <CardDescription>{findSphereName(spheres, task.sphere_id)}</CardDescription>
+              </CardHeader>
+              <CardContent className="mt-auto grid grid-cols-2 gap-3 text-sm text-slate-300">
+                <p>Ритм: {cadenceLabels[task.cadence]}</p>
+                <p>Вес: {task.planned_weight}</p>
+                <p>Очки: {task.planned_score}</p>
+                <p>Ставка: {task.planned_rate}</p>
+              </CardContent>
+            </Card>
+          ))}
+        </section>
+      )}
+    </div>
+  )
+}

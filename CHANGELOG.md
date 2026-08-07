@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.8
+
+- added an RPG-style Quest Board for the active hero, backed by the existing task and sphere queries
+- added local filters for quest sphere, kind, status, and cadence, with loading, error, no-hero, and empty-result states
+- expanded the Playwright blackbox flow to seed and verify Quest Board filters and capture full-page board screenshots
+
 ## 0.4.7
 
 - added typed Task DTOs, transport helpers, and TanStack Query hooks for the existing profile-scoped task CRUD endpoints
