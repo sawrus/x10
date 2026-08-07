@@ -1,5 +1,7 @@
+import { useState } from 'react'
+
 import { useAppStore } from '../../../app/store'
-import { useTasksQuery } from '../../../features/quests'
+import { CreateQuestForm, useCreateTaskMutation, useTasksQuery } from '../../../features/quests'
 import { useSpheresQuery } from '../../../features/spheres'
 import { isApiError } from '../../../shared/api'
 import { Badge, Card, CardDescription, CardHeader, CardTitle } from '../../../shared/ui'
@@ -14,9 +16,13 @@ function errorMessage(error: Error | null): string | null {
 }
 
 export function QuestsPage() {
+  const [feedback, setFeedback] = useState<string | null>(null)
   const profileId = useAppStore((state) => state.profileId)
   const tasksQuery = useTasksQuery(profileId ?? '', { retry: false })
   const spheresQuery = useSpheresQuery({ retry: false })
+  const createTaskMutation = useCreateTaskMutation({
+    onSuccess: () => setFeedback('Квест добавлен. Новый шаг уже появился в журнале.'),
+  })
 
   if (!profileId) {
     return (
@@ -50,6 +56,19 @@ export function QuestsPage() {
   }
 
   return (
-    <QuestBoard spheres={spheresQuery.data ?? []} tasks={tasksQuery.data ?? []} />
+    <div className="space-y-6">
+      {feedback ? <Card className="border-emerald-400/30 bg-emerald-400/10" role="status"><CardDescription>{feedback}</CardDescription></Card> : null}
+      <CreateQuestForm
+        isSaving={createTaskMutation.isPending}
+        onSubmit={async (payload) => {
+          setFeedback(null)
+          await createTaskMutation.mutateAsync(payload)
+        }}
+        profileId={profileId}
+        spheres={spheresQuery.data ?? []}
+        submitError={createTaskMutation.error}
+      />
+      <QuestBoard spheres={spheresQuery.data ?? []} tasks={tasksQuery.data ?? []} />
+    </div>
   )
 }

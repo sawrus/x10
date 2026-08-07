@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.9
+
+- added a validated inline Create Quest form backed by the existing profile-scoped task mutation
+- refreshes the Quest Board after creation and provides accessible validation, pending, API error, and success feedback
+- introduced React component tests and Playwright accessibility checks, plus create-form and created-quest screenshots
+
 ## 0.4.8
 
 - added an RPG-style Quest Board for the active hero, backed by the existing task and sphere queries

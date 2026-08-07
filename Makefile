@@ -1,4 +1,4 @@
-.PHONY: help build fmt lint test run actor-id clean web-build web-test game-build game-dev game-stack game-start game-stop e2e-test
+.PHONY: help build fmt lint test run actor-id clean web-build web-test game-build game-test game-dev game-stack game-start game-stop e2e-test
 
 help:
 	@printf "Available targets:\n"
@@ -10,6 +10,7 @@ help:
 	@printf "  web-build - Build the admin and game frontend bundles\n"
 	@printf "  web-test  - Run lightweight frontend smoke tests\n"
 	@printf "  game-build - Build only the React game frontend\n"
+	@printf "  game-test  - Run React game frontend unit and interaction tests\n"
 	@printf "  game-dev   - Start the React game frontend dev server\n"
 	@printf "  game-stack - Start backend and React game frontend together\n"
 	@printf "  game-start - Alias for game-stack\n"
@@ -27,7 +28,7 @@ fmt:
 lint:
 	cargo clippy --all-targets --all-features -- -D warnings
 
-test: web-test
+test: web-test game-test
 	cargo test -j 1
 
 run: web-build
@@ -41,6 +42,9 @@ web-test:
 
 game-build:
 	./web/game/build.sh
+
+game-test:
+	cd web/game && npm test
 
 game-dev:
 	./web/game/dev.sh

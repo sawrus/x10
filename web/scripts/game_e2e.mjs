@@ -6,6 +6,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { chromium } from 'playwright-core'
+import AxeBuilder from '@axe-core/playwright'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const webDir = path.resolve(__dirname, '..')
@@ -39,7 +40,7 @@ function pipeOutput(processHandle, label) {
 }
 
 function spawnProcess(command, args, options) {
-  const child = spawn(command, args, options)
+  const child = spawn(command, args, { ...options, detached: true })
   pipeOutput(child, options.label)
   return child
 }
@@ -111,6 +112,18 @@ async function takeScreenshot(page, name) {
   })
 }
 
+async function assertNoCriticalAccessibilityViolations(page, label) {
+  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
+  const blockingViolations = results.violations.filter((violation) =>
+    violation.impact === 'critical' || violation.impact === 'serious')
+
+  assert.deepEqual(
+    blockingViolations.map(({ help, id, impact, nodes }) => ({ help, id, impact, targets: nodes.map((node) => node.target) })),
+    [],
+    `${label} has blocking accessibility violations`,
+  )
+}
+
 async function waitForInputValue(locator, expectedValue, timeoutMs = 5_000) {
   const startedAt = Date.now()
 
@@ -130,11 +143,19 @@ async function stopProcess(processHandle) {
     return
   }
 
-  processHandle.kill('SIGTERM')
+  const terminate = (signal) => {
+    try {
+      process.kill(-processHandle.pid, signal)
+    } catch {
+      processHandle.kill(signal)
+    }
+  }
+
+  terminate('SIGTERM')
 
   await new Promise((resolve) => {
     const timer = setTimeout(() => {
-      processHandle.kill('SIGKILL')
+      terminate('SIGKILL')
       resolve()
     }, 5_000)
 
@@ -597,30 +618,43 @@ try {
 
   await page.getByRole('link', { name: 'Quests', exact: true }).click()
   await page.getByRole('heading', { name: 'Доска квестов' }).waitFor()
-  await page.getByText('В журнале: 4 из 4 квестов.').waitFor()
+  await page.getByRole('heading', { name: 'Добавить следующий шаг' }).waitFor()
+  await takeScreenshot(page, 'quest-create-form.png')
+  await page.getByRole('button', { name: 'Создать квест' }).click()
+  await page.getByText('Введите название квеста.').waitFor()
+  await page.getByLabel('Название квеста').fill('UI Created Quest')
+  await page.getByLabel('Плановые очки').fill('4')
+  await page.getByLabel('Плановая ставка').fill('25')
+  await page.getByRole('button', { name: 'Создать квест' }).click()
+  await page.getByText('Квест добавлен. Новый шаг уже появился в журнале.').waitFor()
+  await page.getByRole('heading', { name: 'UI Created Quest', exact: true }).waitFor()
+  await assertNoCriticalAccessibilityViolations(page, 'create quest form')
+  await takeScreenshot(page, 'quest-created.png')
+  await page.getByText('В журнале: 5 из 5 квестов.').waitFor()
   await page.getByRole('heading', { name: 'Morning Focus Ritual', exact: true }).waitFor()
   await page.getByRole('heading', { name: 'Weekly Finance Review', exact: true }).waitFor()
   await page.getByRole('heading', { name: 'Monthly Declutter', exact: true }).waitFor()
   await page.getByRole('heading', { name: 'Annual Vision Quest', exact: true }).waitFor()
   await takeScreenshot(page, 'quests.png')
 
-  await page.getByLabel('Сфера').selectOption({ label: 'Quest Board Focus' })
-  await page.getByText('В журнале: 2 из 4 квестов.').waitFor()
+  const questFilters = page.getByRole('heading', { name: 'Доска квестов' }).locator('xpath=ancestor::div[.//select][1]')
+  await questFilters.getByLabel('Сфера').selectOption({ label: 'Quest Board Focus' })
+  await page.getByText('В журнале: 2 из 5 квестов.').waitFor()
   await page.getByRole('heading', { name: 'Morning Focus Ritual', exact: true }).waitFor()
   await assert.equal(await page.getByRole('heading', { name: 'Monthly Declutter', exact: true }).count(), 0)
 
-  await page.getByLabel('Сфера').selectOption('all')
-  await page.getByLabel('Тип').selectOption('negative')
-  await page.getByText('В журнале: 1 из 4 квестов.').waitFor()
+  await questFilters.getByLabel('Сфера').selectOption('all')
+  await questFilters.getByLabel('Тип').selectOption('negative')
+  await page.getByText('В журнале: 1 из 5 квестов.').waitFor()
   await page.getByRole('heading', { name: 'Monthly Declutter', exact: true }).waitFor()
 
-  await page.getByLabel('Тип').selectOption('all')
-  await page.getByLabel('Статус').selectOption('archived')
+  await questFilters.getByLabel('Тип').selectOption('all')
+  await questFilters.getByLabel('Статус').selectOption('archived')
   await page.getByRole('heading', { name: 'Weekly Finance Review', exact: true }).waitFor()
   await assert.equal(await page.getByRole('heading', { name: 'Morning Focus Ritual', exact: true }).count(), 0)
 
-  await page.getByLabel('Статус').selectOption('all')
-  await page.getByLabel('Ритм').selectOption('year')
+  await questFilters.getByLabel('Статус').selectOption('all')
+  await questFilters.getByLabel('Ритм').selectOption('year')
   await page.getByRole('heading', { name: 'Annual Vision Quest', exact: true }).waitFor()
   await takeScreenshot(page, 'quests-filtered.png')
 

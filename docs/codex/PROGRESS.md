@@ -23,13 +23,16 @@
 - [x] 01-06 Spheres page
 - [x] 01-07 Task types/API
 - [x] 01-08 Quest Board
-- [ ] 01-09 Quest create form
+- [x] 01-09 Quest create form
 - [ ] 01-10 Quest edit/archive
 - [x] 01-11 App shell navigation
 - [ ] 01-12 Empty states
 
 ### Последний рабочий инкремент
 
+- добавлена inline-форма создания квеста со всеми полями Task API, типизированным payload и синхронной frontend-валидацией
+- успешное создание инвалидирует список квестов, показывает поддерживающее подтверждение и сразу обновляет Quest Board
+- Vitest/Testing Library и Playwright axe-проверка покрывают форму, доступность и новые `quest-create-form.png` / `quest-created.png`
 - добавлены типизированные Sphere DTO, CRUD transport и TanStack Query hooks для списка, detail, создания, обновления и удаления сфер
 - ошибки Spheres API доступны потребителям hooks через стандартное `error`-состояние React Query, а мутации поддерживают согласованный list/detail cache
 - Playwright blackbox E2E покрывает валидацию и полный lifecycle сферы: create, list, detail, update, delete и последующий `404`
