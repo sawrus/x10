@@ -1,164 +1,30 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-
 import { useAppStore } from '../../../app/store'
-import { gameEventBus } from '../../../shared/lib/game-event-bus'
-import { isApiError, useHealthQuery } from '../../../shared/api'
+import type { Task } from '../../../entities/task'
+import { CharacterCard, useProfileDashboardQuery } from '../../../entities/profile'
+import { LevelProgress } from '../../../entities/level'
+import { BalanceChangeExplanation } from '../../../features/balances'
+import { CompleteQuestDialog, useCreateExecutionMutation } from '../../../features/executions'
 import { routes } from '../../../shared/config/routes'
-import { Badge, Button, Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, Input, Modal, ProgressBar } from '../../../shared/ui'
-import { StackOverview } from '../../../widgets/stack-overview'
+import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, EmptyState } from '../../../shared/ui'
+import { useToast } from '../../../shared/ui/toast'
 
 export function DashboardPage() {
-  const [draftProfileId, setDraftProfileId] = useState('')
-  const clearProfileId = useAppStore((state) => state.clearProfileId)
-  const closeModal = useAppStore((state) => state.closeModal)
-  const currentProfileId = useAppStore((state) => state.profileId)
-  const activeModal = useAppStore((state) => state.ui.activeModal)
-  const openModal = useAppStore((state) => state.openModal)
-  const setProfileId = useAppStore((state) => state.setProfileId)
-  const setShowHealthDetails = useAppStore((state) => state.setShowHealthDetails)
-  const showHealthDetails = useAppStore((state) => state.ui.showHealthDetails)
-  const readiness = useHealthQuery()
-  const queryStatus = readiness.isError
-    ? isApiError(readiness.error)
-      ? `error ${readiness.error.status}`
-      : 'error'
-    : readiness.data?.status ?? 'loading'
-  const queryTone = readiness.isError ? 'danger' : readiness.isSuccess ? 'success' : 'muted'
-  const completionValue = 5 + Number(readiness.isSuccess) + Number(Boolean(currentProfileId)) + Number(showHealthDetails)
-  const healthDetails = useMemo(
-    () => [
-      ['status', queryStatus],
-      ['cached', readiness.isFetched ? 'yes' : 'no'],
-      ['profile', currentProfileId ?? 'not selected'],
-    ],
-    [currentProfileId, queryStatus, readiness.isFetched],
-  )
-
-  return (
-    <>
-      <Card className="border-cyan-300/20 bg-white/10 shadow-2xl shadow-cyan-950/40">
-        <CardHeader>
-          <p className="text-sm font-semibold uppercase tracking-[0.3em] text-cyan-300">Epic 00</p>
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-            <div>
-              <CardTitle className="text-4xl md:text-6xl">X10 Game Frontend</CardTitle>
-              <CardDescription className="mt-4 text-lg">
-                Отдельный React/Vite skeleton для будущего игрового клиента. Админка остаётся в корне `web`, а игра
-                развивается изолированно внутри `web/game`.
-              </CardDescription>
-            </div>
-
-            <Card className="min-w-[16rem] rounded-[1.5rem] bg-slate-950/60 p-5">
-              <Badge tone={queryTone}>Health {queryStatus}</Badge>
-              <ProgressBar className="mt-4" label="Epic 00 completion" max={10} value={completionValue} />
-            </Card>
-          </div>
-        </CardHeader>
-
-        <CardContent className="grid gap-6 lg:grid-cols-[1.4fr,0.9fr]">
-          <div className="space-y-6">
-            <Card className="rounded-[1.5rem] bg-slate-950/45">
-              <CardHeader>
-                <p className="text-sm font-semibold uppercase tracking-[0.25em] text-cyan-300">Foundations</p>
-                <CardDescription>
-                  Query provider, app store, shared primitives и event contract теперь собираются как единая база для
-                  следующих игровых эпиков.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <StackOverview />
-              </CardContent>
-            </Card>
-
-            <Card className="rounded-[1.5rem] bg-slate-950/45">
-              <CardHeader>
-                <p className="text-sm font-semibold uppercase tracking-[0.25em] text-cyan-300">Profile Context</p>
-                <CardDescription>
-                  Client state хранит только локальный контекст и настройки. Server state остаётся в TanStack Query.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <Input
-                  label="Current profile id"
-                  placeholder="profile-uuid"
-                  value={draftProfileId}
-                  onChange={(event) => setDraftProfileId(event.target.value)}
-                  hint={currentProfileId ? `Saved profile: ${currentProfileId}` : 'No profile selected yet'}
-                />
-              </CardContent>
-              <CardFooter>
-                <Button
-                  onClick={() => {
-                    setProfileId(draftProfileId)
-                    if (draftProfileId.trim()) {
-                      gameEventBus.emit('sphere:highlight', {
-                        active: true,
-                        reason: 'dashboard-preview',
-                        source: 'system',
-                        sphereId: 'focus',
-                      })
-                    }
-                  }}
-                >
-                  Save profile context
-                </Button>
-                <Button variant="secondary" onClick={clearProfileId}>
-                  Clear
-                </Button>
-              </CardFooter>
-            </Card>
-          </div>
-
-          <Card className="rounded-[1.5rem] bg-slate-950/45">
-            <CardHeader>
-              <p className="text-sm font-semibold uppercase tracking-[0.25em] text-cyan-300">Navigation Ready</p>
-              <CardDescription>
-                Базовые маршруты уже подключены и готовы принять доменные widgets без смешивания с Phaser-слоем.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex flex-wrap gap-3 text-sm text-slate-300">
-                <Badge tone={queryTone}>query {queryStatus}</Badge>
-                <Badge>{currentProfileId ? 'profile selected' : 'profile pending'}</Badge>
-              </div>
-              <div className="flex flex-col gap-3">
-                <Link className="font-semibold text-cyan-300 hover:text-cyan-200" to={routes.quests}>
-                  Open quests route
-                </Link>
-                <Link className="font-semibold text-cyan-300 hover:text-cyan-200" to={routes.character}>
-                  Open character route
-                </Link>
-              </div>
-            </CardContent>
-            <CardFooter>
-              <Button variant="secondary" onClick={() => setShowHealthDetails(!showHealthDetails)}>
-                {showHealthDetails ? 'Hide health details' : 'Show health details'}
-              </Button>
-              <Button variant="ghost" onClick={() => openModal('health-details')}>
-                Preview modal
-              </Button>
-            </CardFooter>
-          </Card>
-        </CardContent>
-      </Card>
-
-      <Modal
-        open={activeModal === 'health-details'}
-        onClose={closeModal}
-        title="Health integration details"
-        description="Simple verification view for the shared health query hook and local app store."
-        footer={<Button onClick={closeModal}>Close panel</Button>}
-      >
-        <div className="space-y-3">
-          {healthDetails.map(([label, value]) => (
-            <div key={label} className="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3">
-              <span className="text-slate-400">{label}</span>
-              <span className="font-semibold text-slate-100">{value}</span>
-            </div>
-          ))}
-        </div>
-      </Modal>
-    </>
-  )
+  const profileId = useAppStore((state) => state.profileId)
+  const dashboard = useProfileDashboardQuery(profileId ?? '', { retry: false })
+  const mutation = useCreateExecutionMutation()
+  const [task, setTask] = useState<Task | null>(null)
+  const { notify } = useToast()
+  if (!profileId) return <EmptyState action={<Link to={routes.character}><Button>Выбрать героя</Button></Link>} description="Главный экран откроется после выбора персонажа." eyebrow="нужен герой" title="Выберите героя для путешествия" />
+  if (dashboard.isLoading) return <Card aria-busy="true"><CardDescription>Собираем путь героя…</CardDescription></Card>
+  if (dashboard.isError || !dashboard.data) return <Card className="border-rose-400/30 bg-rose-400/10" role="alert"><CardTitle>Dashboard пока недоступен</CardTitle><CardDescription>{dashboard.error?.message}</CardDescription></Card>
+  const data = dashboard.data
+  return <div className="space-y-6">
+    <header><Badge tone="success">первый игровой цикл</Badge><h1 className="mt-3 text-4xl font-bold">Путь {data.profile.full_name}</h1><p className="mt-2 text-slate-300">Выберите следующий квест и наблюдайте, как решения меняют баланс.</p></header>
+    <div className="grid gap-6 lg:grid-cols-2"><CharacterCard dashboard={data} profile={data.profile} /><LevelProgress balance={data.current.balance_score} currentLevelId={data.current.current_level_id} levels={data.levels} /></div>
+    <Card><CardHeader><CardTitle>Активные квесты</CardTitle><CardDescription>Очередь выполнения из dashboard API.</CardDescription></CardHeader><CardContent className="grid gap-3 md:grid-cols-2">{data.execution_queue.length ? data.execution_queue.map((item) => <div className="rounded-2xl border border-white/10 p-4" key={item.id}><h2 className="text-lg font-semibold">{item.title}</h2><p className="mt-1 text-sm text-slate-300">Вес {item.planned_weight} · оценка {item.planned_score} · {item.planned_rate}%</p><Button className="mt-3" size="sm" onClick={() => setTask(item)}>Выполнить квест</Button></div>) : <p>Активных квестов пока нет.</p>}</CardContent></Card>
+    <section aria-label="История баланса" className="space-y-4"><h2 className="text-2xl font-bold">Почему изменился баланс</h2>{data.balances.length ? data.balances.slice(-3).reverse().map((balance) => { const index = data.balances.findIndex((item) => item.id === balance.id); return <BalanceChangeExplanation balance={balance} executions={data.recent_executions} key={balance.id} previousBalance={index > 0 ? data.balances[index - 1].balance_after : 0} tasks={data.tasks} /> }) : <Card><CardDescription>После первого выполненного квеста здесь появится понятное объяснение.</CardDescription></Card>}</section>
+    <CompleteQuestDialog error={mutation.error} isSaving={mutation.isPending} onClose={() => { setTask(null); mutation.reset() }} onSubmit={async (payload) => { if (!task) return; const before = data.current.current_level_id; try { await mutation.mutateAsync({ taskId: task.id, profileId, payload }); setTask(null); const refreshed = await dashboard.refetch(); notify('Квест выполнен — баланс обновлён.'); if (refreshed.data?.current.current_level_id !== before) notify('Похоже, герой готов к новому уровню!') } catch (error) { notify(error instanceof Error ? error.message : 'Не удалось выполнить квест.', 'error') } }} open={Boolean(task)} task={task} />
+  </div>
 }

@@ -1,4 +1,8 @@
 import type { ProfileId } from '../../../shared/model'
+import type { Task } from '../../task'
+import type { TaskExecution } from '../../execution'
+import type { ProfileBalance } from '../../balance'
+import type { Level } from '../../level'
 
 export type Profile = {
   readonly birth_date: string
@@ -52,6 +56,12 @@ export type ProfileDashboard = {
   readonly current: ProfileProgression
   readonly current_photo: ProfilePhotoSummary | null
   readonly profile: Profile
+  readonly tasks: Task[]
+  readonly execution_queue: Task[]
+  readonly recent_executions: TaskExecution[]
+  readonly balances: ProfileBalance[]
+  readonly levels: Level[]
+  readonly finalizations: Array<{ readonly id: string; readonly profile_id: string; readonly date: string; readonly note: string | null; readonly created_at: string }>
 }
 
 export type ProfileFormValues = {

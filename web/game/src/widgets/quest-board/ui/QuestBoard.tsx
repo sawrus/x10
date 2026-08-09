@@ -16,6 +16,7 @@ import {
 
 type QuestBoardProps = {
   onArchive?: (task: Task) => void
+  onComplete?: (task: Task) => void
   onEdit?: (task: Task) => void
   spheres: Sphere[]
   tasks: Task[]
@@ -37,7 +38,7 @@ const cadenceOptions: SelectOption[] = [
   ...Object.entries(cadenceLabels).map(([value, label]) => ({ label, value })),
 ]
 
-export function QuestBoard({ onArchive, onEdit, spheres, tasks }: QuestBoardProps) {
+export function QuestBoard({ onArchive, onComplete, onEdit, spheres, tasks }: QuestBoardProps) {
   const [filters, setFilters] = useState(initialQuestBoardFilters)
   const visibleTasks = useMemo(() => filterTasks(tasks, filters), [filters, tasks])
   const sphereOptions = useMemo<SelectOption[]>(
@@ -122,8 +123,9 @@ export function QuestBoard({ onArchive, onEdit, spheres, tasks }: QuestBoardProp
                 <p>Очки: {task.planned_score}</p>
                 <p>Ставка: {task.planned_rate}</p>
               </CardContent>
-              {onEdit || (onArchive && task.status !== 'archived') ? (
+              {onEdit || onComplete || (onArchive && task.status !== 'archived') ? (
                 <CardFooter>
+                  {onComplete && task.status === 'planned' ? <Button size="sm" onClick={() => onComplete(task)}>Выполнить</Button> : null}
                   {onEdit ? <Button size="sm" variant="secondary" onClick={() => onEdit(task)}>Редактировать</Button> : null}
                   {onArchive && task.status !== 'archived' ? <Button size="sm" variant="ghost" onClick={() => onArchive(task)}>В архив</Button> : null}
                 </CardFooter>
