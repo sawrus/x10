@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.12
+
+- Added the complete Epic 02 game loop: quest completion, balance and level progression, a playable dashboard, economy explanations, and accessible game notifications.
+- Expanded Playwright blackbox coverage and screenshot evidence for all ten Epic 02 stories.
+
 ## 0.4.11
 
 - added a reusable supporting Empty State for profiles, spheres, quests, and history

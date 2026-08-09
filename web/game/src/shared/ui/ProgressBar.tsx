@@ -22,7 +22,7 @@ export function ProgressBar({ className, label, max = 100, value, ...props }: Pr
       <div aria-hidden="true" className="h-3 rounded-full bg-slate-950/80">
         <div className="h-full rounded-full bg-cyan-300 transition-[width]" style={{ width: `${percent}%` }} />
       </div>
-      <div aria-valuemax={safeMax} aria-valuemin={0} aria-valuenow={safeValue} className="sr-only" role="progressbar">
+      <div aria-label={label ?? 'Progress'} aria-valuemax={safeMax} aria-valuemin={0} aria-valuenow={safeValue} className="sr-only" role="progressbar">
         {percent}%
       </div>
     </div>

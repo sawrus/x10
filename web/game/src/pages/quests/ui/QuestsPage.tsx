@@ -4,10 +4,12 @@ import { Link } from 'react-router-dom'
 import { useAppStore } from '../../../app/store'
 import type { Task, UpdateTaskDto } from '../../../entities/task'
 import { ArchiveQuestDialog, CreateQuestForm, EditQuestDialog, useCreateTaskMutation, useTasksQuery, useUpdateTaskMutation } from '../../../features/quests'
+import { CompleteQuestDialog, useCreateExecutionMutation } from '../../../features/executions'
 import { useSpheresQuery } from '../../../features/spheres'
 import { isApiError } from '../../../shared/api'
 import { routes } from '../../../shared/config/routes'
 import { Button, Card, CardDescription, CardTitle, EmptyState } from '../../../shared/ui'
+import { useToast } from '../../../shared/ui/toast'
 import { QuestBoard } from '../../../widgets/quest-board'
 
 function errorMessage(error: Error | null): string | null {
@@ -22,6 +24,8 @@ export function QuestsPage() {
   const [feedback, setFeedback] = useState<string | null>(null)
   const [editingTask, setEditingTask] = useState<Task | null>(null)
   const [archivingTask, setArchivingTask] = useState<Task | null>(null)
+  const [completingTask, setCompletingTask] = useState<Task | null>(null)
+  const { notify } = useToast()
   const profileId = useAppStore((state) => state.profileId)
   const tasksQuery = useTasksQuery(profileId ?? '', { retry: false })
   const spheresQuery = useSpheresQuery({ retry: false })
@@ -29,6 +33,7 @@ export function QuestsPage() {
     onSuccess: () => setFeedback('Квест добавлен. Новый шаг уже появился в журнале.'),
   })
   const updateTaskMutation = useUpdateTaskMutation()
+  const createExecutionMutation = useCreateExecutionMutation()
 
   async function updateSelectedTask(task: Task, payload: UpdateTaskDto, successMessage: string) {
     await updateTaskMutation.mutateAsync({ payload, profileId: task.profile_id, taskId: task.id })
@@ -80,7 +85,8 @@ export function QuestsPage() {
         spheres={spheresQuery.data ?? []}
         submitError={createTaskMutation.error}
       />
-      <QuestBoard onArchive={setArchivingTask} onEdit={setEditingTask} spheres={spheresQuery.data ?? []} tasks={tasksQuery.data ?? []} />
+      <QuestBoard onArchive={setArchivingTask} onComplete={setCompletingTask} onEdit={setEditingTask} spheres={spheresQuery.data ?? []} tasks={tasksQuery.data ?? []} />
+      <CompleteQuestDialog error={createExecutionMutation.error} isSaving={createExecutionMutation.isPending} onClose={() => { setCompletingTask(null); createExecutionMutation.reset() }} onSubmit={async (payload) => { if (!completingTask) return; try { await createExecutionMutation.mutateAsync({ taskId: completingTask.id, profileId, payload }); setCompletingTask(null); notify('Квест выполнен. Баланс героя уже обновлён.') } catch (error) { notify(error instanceof Error ? error.message : 'Не удалось выполнить квест.', 'error') } }} open={Boolean(completingTask)} task={completingTask} />
       <EditQuestDialog
         error={updateTaskMutation.error}
         isSaving={updateTaskMutation.isPending}

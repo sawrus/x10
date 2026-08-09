@@ -53,16 +53,23 @@
 
 ## Epic 2. Первый игровой цикл
 
-- [ ] 02-01 Execution API
-- [ ] 02-02 Complete Quest Dialog
-- [ ] 02-03 Balance API
-- [ ] 02-04 Level API
-- [ ] 02-05 Level Progress
-- [ ] 02-06 Dashboard API
-- [ ] 02-07 Dashboard MVP
-- [ ] 02-08 Economy explanation
-- [ ] 02-09 Toasts
-- [ ] 02-10 MVP QA
+- [x] 02-01 Execution API
+- [x] 02-02 Complete Quest Dialog
+- [x] 02-03 Balance API
+- [x] 02-04 Level API
+- [x] 02-05 Level Progress
+- [x] 02-06 Dashboard API
+- [x] 02-07 Dashboard MVP
+- [x] 02-08 Economy explanation
+- [x] 02-09 Toasts
+- [x] 02-10 MVP QA
+
+### Epic 2 verification
+
+- Типизированы execution, balance, level и полный dashboard API; profile-scoped hooks всегда передают `X-Actor-Id`.
+- Выполнение квеста инвалидирует весь progression cache и показывает доступный success/error feedback.
+- Dashboard объединяет карточку героя, активные квесты, прогресс уровня и объяснение изменения баланса.
+- `make e2e-test` проверяет API lifecycle и полный игровой цикл, выполняет axe WCAG A/AA scan и сохраняет отдельные Epic 02 PNG-артефакты.
 
 ## Epic 3. Life RPG цикл
 
