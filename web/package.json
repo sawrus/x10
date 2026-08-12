@@ -1,13 +1,13 @@
 {
   "name": "x10-admin",
   "private": true,
-  "version": "0.4.5",
+  "version": "0.5.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "e2e:game": "node ./scripts/game_e2e.mjs"
+    "e2e:game": "node ./scripts/game_e2e.mjs && node ./scripts/epic_03_05_e2e.mjs"
   },
   "dependencies": {
     "@mdi/font": "^7.4.47",

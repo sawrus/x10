@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0 - 2026-08-11
+
+- Added the Life RPG daily loop, progress history, starter onboarding flow, and initial Phaser life map feedback layer.
+
 ## 0.4.12
 
 - Added the complete Epic 02 game loop: quest completion, balance and level progression, a playable dashboard, economy explanations, and accessible game notifications.

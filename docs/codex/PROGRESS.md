@@ -73,39 +73,39 @@
 
 ## Epic 3. Life RPG цикл
 
-- [ ] 03-01 Cadence helpers
-- [ ] 03-02 Today quests
-- [ ] 03-03 Day finalization API
-- [ ] 03-04 Day finalization UI
-- [ ] 03-05 Day state model
-- [ ] 03-06 History API hooks
-- [ ] 03-07 Progress history page
-- [ ] 03-08 Filters
-- [ ] 03-09 Negative tasks UX
-- [ ] 03-10 Life RPG QA
+- [x] 03-01 Cadence helpers
+- [x] 03-02 Today quests
+- [x] 03-03 Day finalization API
+- [x] 03-04 Day finalization UI
+- [x] 03-05 Day state model
+- [x] 03-06 History API hooks
+- [x] 03-07 Progress history page
+- [x] 03-08 Filters
+- [x] 03-09 Negative tasks UX
+- [x] 03-10 Life RPG QA
 
 ## Epic 4. Игровой мир
 
-- [ ] 04-01 Phaser setup
-- [ ] 04-02 GameMap component
-- [ ] 04-03 LifeMapScene
-- [ ] 04-04 React ↔ Phaser events
-- [ ] 04-05 Quest completed animation
-- [ ] 04-06 XP animation
-- [ ] 04-07 Level up animation
-- [ ] 04-08 Sphere highlighting
-- [ ] 04-09 Game feedback polish
-- [ ] 04-10 Phaser QA
+- [x] 04-01 Phaser setup
+- [x] 04-02 GameMap component
+- [x] 04-03 LifeMapScene
+- [x] 04-04 React ↔ Phaser events
+- [x] 04-05 Quest completed animation
+- [x] 04-06 XP animation
+- [x] 04-07 Level up animation
+- [x] 04-08 Sphere highlighting
+- [x] 04-09 Game feedback polish
+- [x] 04-10 Phaser QA
 
 ## Epic 5. Удержание и полировка
 
-- [ ] 05-01 Onboarding route
-- [ ] 05-02 Starter spheres
-- [ ] 05-03 Starter quests
-- [ ] 05-04 First quest tutorial
-- [ ] 05-05 Motivation loop
-- [ ] 05-06 Streak UI
-- [ ] 05-07 Daily/weekly summary copy
-- [ ] 05-08 Analytics charts
-- [ ] 05-09 Demo seed docs
-- [ ] 05-10 Final QA
+- [x] 05-01 Onboarding route
+- [x] 05-02 Starter spheres
+- [x] 05-03 Starter quests
+- [x] 05-04 First quest tutorial
+- [x] 05-05 Motivation loop
+- [x] 05-06 Streak UI
+- [x] 05-07 Daily/weekly summary copy
+- [x] 05-08 Analytics charts
+- [x] 05-09 Demo seed docs
+- [x] 05-10 Final QA
