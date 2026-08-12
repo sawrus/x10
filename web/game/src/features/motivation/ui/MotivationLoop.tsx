@@ -1,0 +1,4 @@
+import type { DayFinalization } from '../../../entities/day'
+import type { TaskExecution } from '../../../entities/execution'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../../shared/ui'
+export function MotivationLoop({ executions, finalizations }: { executions: readonly TaskExecution[]; finalizations: readonly DayFinalization[] }) { const recent = executions.filter((item) => new Date(item.completed_at).getTime() > Date.now() - 7 * 86_400_000).length; return <Card><CardHeader><CardTitle>Мягкий ритм</CardTitle><CardDescription>{recent ? `За неделю вы сделали ${recent} шагов — это уже движение.` : 'Начните с одного маленького действия, когда будет удобно.'}</CardDescription></CardHeader><CardContent><p className="text-sm text-slate-300">Закрыто дней: {finalizations.length}. Еженедельный обзор помогает заметить то, что обычно остаётся незамеченным.</p></CardContent></Card> }

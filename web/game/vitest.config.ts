@@ -6,5 +6,14 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    coverage: {
+      provider: 'v8',
+      include: [
+        'src/entities/day/lib/**/*.ts',
+        'src/entities/task/lib/**/*.ts',
+        'src/features/history/model/**/*.ts',
+      ],
+      thresholds: { lines: 80, statements: 80 },
+    },
   },
 })

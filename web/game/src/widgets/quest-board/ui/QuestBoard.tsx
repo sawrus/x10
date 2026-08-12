@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import type { Sphere } from '../../../entities/sphere'
 import type { Task } from '../../../entities/task'
 import { Badge, Button, Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, EmptyState, Select, type SelectOption } from '../../../shared/ui'
+import { gentleCopy } from '../../../shared/copy'
 import {
   allFilterValue,
   cadenceLabels,
@@ -108,11 +109,12 @@ export function QuestBoard({ onArchive, onComplete, onEdit, spheres, tasks }: Qu
       ) : (
         <section aria-label="Список квестов" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {visibleTasks.map((task) => (
-            <Card key={task.id} className="flex min-h-64 flex-col border-white/10">
+            <Card key={task.id} className={`flex min-h-64 flex-col ${task.kind === 'negative' ? 'border-amber-300/30 bg-amber-950/20' : 'border-white/10'}`}>
               <CardHeader>
                 <div className="flex flex-wrap gap-2">
-                  <Badge tone={task.kind === 'positive' ? 'success' : 'danger'}>{kindLabels[task.kind]}</Badge>
+                  <Badge tone={task.kind === 'positive' ? 'success' : 'danger'}>{task.kind === 'positive' ? 'поддерживающий квест' : 'мягкая обратная связь'}</Badge>
                   <Badge>{statusLabels[task.status]}</Badge>
+                  <Badge>{task.planned_score >= 4 ? 'редкий' : task.planned_score >= 3 ? 'необычный' : 'обычный'}</Badge>
                 </div>
                 <CardTitle className="mt-3 text-2xl">{task.title}</CardTitle>
                 <CardDescription>{findSphereName(spheres, task.sphere_id)}</CardDescription>
@@ -122,6 +124,7 @@ export function QuestBoard({ onArchive, onComplete, onEdit, spheres, tasks }: Qu
                 <p>Вес: {task.planned_weight}</p>
                 <p>Очки: {task.planned_score}</p>
                 <p>Ставка: {task.planned_rate}</p>
+                {task.kind === 'negative' ? <p className="col-span-2 text-amber-100">{gentleCopy.negativeTask}</p> : null}
               </CardContent>
               {onEdit || onComplete || (onArchive && task.status !== 'archived') ? (
                 <CardFooter>

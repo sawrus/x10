@@ -188,3 +188,6 @@ See [docs/admin-vuetify/api.md](/home/lab/work/sawrus/x10/docs/admin-vuetify/api
 - [Epic 00 architecture notes](/home/lab/work/sawrus/x10/docs/codex/epic-00/architecture_notes.md)
 - [Epic 00 risk register](/home/lab/work/sawrus/x10/docs/codex/epic-00/risk_register.md)
 - [Epic 00 delivery summary](/home/lab/work/sawrus/x10/docs/codex/epic-00/delivery_summary.md)
+# Life RPG frontend
+
+Игровой frontend доступен по `/game/`. Быстрый путь для демо — `/game/onboarding`: он создаёт героя, стартовые сферы и выбранные квесты, а затем проводит через первое выполнение.
