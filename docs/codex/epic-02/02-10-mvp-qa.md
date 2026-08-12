@@ -31,8 +31,8 @@ QA / Seed / Demo
 
 ## Definition of Done
 
-- [ ] Сценарий описан
-- [ ] npm run build проходит
+- [x] Сценарий описан
+- [x] npm run build проходит
 
 ## Перед завершением
 

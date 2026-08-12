@@ -111,6 +111,20 @@
 
 - `GET /api/v2/profiles/{profile_id}/dashboard`
 
+Dashboard дополнительно возвращает `task_schedule`. Backend является единственным источником истины для cadence и вычисляет состояние в IANA timezone профиля относительно `starts_on`.
+
+```ts
+type TaskScheduleState = {
+  task_id: string
+  availability: "available" | "completed" | "not_started" | "inactive"
+  period_start: string | null
+  period_end: string | null
+  next_available_on: string | null
+}
+```
+
+`execution_queue` содержит только задания с `availability: "available"`.
+
 ## Levels
 
 - `GET /api/v2/profiles/{profile_id}/levels`

@@ -36,8 +36,8 @@ Backend уже отдаёт dashboard агрегат.
 
 ## Definition of Done
 
-- [ ] Dashboard hook работает
-- [ ] Есть loading/error
+- [x] Dashboard hook работает
+- [x] Есть loading/error
 
 ## Перед завершением
 

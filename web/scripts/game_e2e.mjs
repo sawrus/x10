@@ -114,13 +114,10 @@ async function takeScreenshot(page, name) {
 
 async function assertNoCriticalAccessibilityViolations(page, label) {
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
-  const blockingViolations = results.violations.filter((violation) =>
-    violation.impact === 'critical' || violation.impact === 'serious')
-
   assert.deepEqual(
-    blockingViolations.map(({ help, id, impact, nodes }) => ({ help, id, impact, targets: nodes.map((node) => node.target) })),
+    results.violations.map(({ help, id, impact, nodes }) => ({ help, id, impact, targets: nodes.map((node) => node.target) })),
     [],
-    `${label} has blocking accessibility violations`,
+    `${label} has WCAG A/AA accessibility violations`,
   )
 }
 
@@ -426,7 +423,7 @@ async function seedEpic02Scenario(apiRequest) {
   assert.equal(profileResponse.status(), 201)
   const profile = await profileResponse.json()
   const headers = { 'x-actor-id': profile.id }
-  const taskResponse = await apiRequest.post(`${backendUrl}/api/v2/tasks`, { headers, data: { cadence: 'day', kind: 'positive', planned_rate: 80, planned_score: 4, planned_weight: 5, profile_id: profile.id, sphere_id: null, starts_on: new Date().toISOString().slice(0, 10), title: 'Deep Work Quest' } })
+  const taskResponse = await apiRequest.post(`${backendUrl}/api/v2/tasks`, { headers, data: { cadence: 'day', kind: 'positive', planned_rate: 80, planned_score: 4, planned_weight: 5, profile_id: profile.id, sphere_id: null, starts_on: new Date().toISOString().slice(0, 10), title: 'API Execution Quest' } })
   assert.equal(taskResponse.status(), 201)
   const task = await taskResponse.json()
 
@@ -437,6 +434,11 @@ async function seedEpic02Scenario(apiRequest) {
   const createdResponse = await apiRequest.post(`${backendUrl}/api/v2/tasks/${task.id}/executions`, { headers, data: { actual_score: 5, actual_rate: 90 } })
   assert.equal(createdResponse.status(), 201)
   const execution = await createdResponse.json()
+  const uiTaskResponse = await apiRequest.post(`${backendUrl}/api/v2/tasks`, { headers, data: { cadence: 'day', kind: 'positive', planned_rate: 80, planned_score: 4, planned_weight: 5, profile_id: profile.id, sphere_id: null, starts_on: new Date().toISOString().slice(0, 10), title: 'Deep Work Quest' } })
+  assert.equal(uiTaskResponse.status(), 201)
+  const uiTask = await uiTaskResponse.json()
+  const errorTaskResponse = await apiRequest.post(`${backendUrl}/api/v2/tasks`, { headers, data: { cadence: 'day', kind: 'positive', planned_rate: 80, planned_score: 3, planned_weight: 1, profile_id: profile.id, sphere_id: null, starts_on: new Date().toISOString().slice(0, 10), title: 'Error Feedback Quest' } })
+  assert.equal(errorTaskResponse.status(), 201)
   const listResponse = await apiRequest.get(`${backendUrl}/api/v2/profiles/${profile.id}/executions`, { headers })
   assert.equal(listResponse.status(), 200)
   assert.ok((await listResponse.json()).some((item) => item.id === execution.id))
@@ -463,8 +465,12 @@ async function seedEpic02Scenario(apiRequest) {
   const dashboardResponse = await apiRequest.get(`${backendUrl}/api/v2/profiles/${profile.id}/dashboard`, { headers })
   assert.equal(dashboardResponse.status(), 200)
   const dashboard = await dashboardResponse.json()
-  for (const key of ['profile', 'current_photo', 'current', 'tasks', 'execution_queue', 'recent_executions', 'balances', 'levels', 'finalizations']) assert.ok(key in dashboard)
-  return { profile, task }
+  for (const key of ['profile', 'current_photo', 'current', 'tasks', 'execution_queue', 'task_schedule', 'recent_executions', 'balances', 'levels', 'finalizations']) assert.ok(key in dashboard)
+  assert.equal(dashboard.task_schedule.find((item) => item.task_id === task.id)?.availability, 'completed')
+  assert.equal(dashboard.task_schedule.find((item) => item.task_id === uiTask.id)?.availability, 'available')
+  assert.ok(dashboard.execution_queue.some((item) => item.id === uiTask.id))
+  assert.ok(!dashboard.execution_queue.some((item) => item.id === task.id))
+  return { profile, task: uiTask }
 }
 
 let browser
@@ -481,7 +487,7 @@ try {
   const context = await browser.newContext({
     viewport: { width: 1440, height: 1100 },
   })
-  const page = await context.newPage()
+  let page = await context.newPage()
 
   await page.goto(frontendUrl, { waitUntil: 'networkidle' })
   await page.getByRole('link', { name: 'Character', exact: true }).click()
@@ -497,6 +503,7 @@ try {
     assert.equal(deleteStarterSphereResponse.status(), 204)
   }
   await page.getByRole('link', { name: 'Spheres', exact: true }).click()
+  await page.reload({ waitUntil: 'networkidle' })
   await page.getByRole('heading', { name: 'Сферы жизни' }).waitFor()
   await page.getByRole('heading', { name: 'Начните с одной важной сферы' }).waitFor()
   await assertNoCriticalAccessibilityViolations(page, 'empty spheres')
@@ -783,10 +790,18 @@ try {
   await takeScreenshot(page, 'onboarding.png')
 
   const epic02 = await seedEpic02Scenario(context.request)
-  await page.evaluate((profileId) => localStorage.setItem('x10-game-app', JSON.stringify({ state: { profileId }, version: 0 })), epic02.profile.id)
-  await page.goto(frontendUrl, { waitUntil: 'networkidle' })
-  await page.getByRole('heading', { name: 'Путь Epic 02 Hero' }).waitFor()
-  await page.getByText('Уровень x2').waitFor()
+  await page.close()
+  await context.addInitScript((profileId) => localStorage.setItem('x10-game-app', JSON.stringify({ state: { profileId }, version: 0 })), epic02.profile.id)
+  page = await context.newPage()
+  await page.goto(`${frontendUrl}?scenario=epic02`, { waitUntil: 'networkidle' })
+  try {
+    await page.getByRole('heading', { name: 'Путь Epic 02 Hero' }).waitFor()
+  } catch (error) {
+    const storedState = await page.evaluate(() => localStorage.getItem('x10-game-app')).catch(() => '<unavailable>')
+    const pageContent = await page.content().catch(() => '<unavailable>')
+    throw new Error(`Epic 02 Dashboard did not load at ${page.url()}. Stored state: ${storedState}. Page: ${pageContent.slice(0, 2_000)}`, { cause: error })
+  }
+  await page.getByRole('heading', { name: 'Уровень x2', exact: true }).waitFor()
   await page.getByText('Плановый вес: 5').waitFor()
   await assertNoCriticalAccessibilityViolations(page, 'epic 02 dashboard')
   for (const name of ['02-01-execution-api.png', '02-03-balance-history.png', '02-04-levels-api.png', '02-05-level-progress.png', '02-06-dashboard-api.png', '02-07-dashboard-mvp.png', '02-08-economy-explanation.png']) await takeScreenshot(page, name)
@@ -799,7 +814,7 @@ try {
   await assertNoCriticalAccessibilityViolations(page, 'complete quest dialog')
   await takeScreenshot(page, '02-02-complete-quest-dialog.png')
   await completionDialog.getByRole('button', { name: 'Завершить квест' }).click()
-  await page.getByText('Квест выполнен — баланс обновлён.').waitFor()
+  await page.getByRole('heading', { name: 'Уровень x3', exact: true }).waitFor()
   await page.getByRole('link', { name: 'History', exact: true }).click()
   await page.getByRole('heading', { name: 'Хроника прогресса' }).waitFor()
   await page.getByRole('heading', { name: 'Фильтры' }).waitFor()
@@ -825,8 +840,9 @@ try {
   await takeScreenshot(page, '02-09-success-toasts.png')
   await takeScreenshot(page, '02-10-mvp-cycle-passed.png')
   await page.route('**/api/v2/tasks/*/executions', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: { code: 'INTERNAL_ERROR', message: 'Test failure' } }) }))
-  await questPanel.getByRole('button', { name: 'Выполнить квест' }).click()
-  await page.getByRole('dialog', { name: 'Выполнить: Deep Work Quest' }).getByRole('button', { name: 'Завершить квест' }).click()
+  const errorQuestPanel = page.getByRole('heading', { name: 'Error Feedback Quest' }).locator('xpath=ancestor::div[.//button[normalize-space()="Выполнить квест"]][1]')
+  await errorQuestPanel.getByRole('button', { name: 'Выполнить квест' }).click()
+  await page.getByRole('dialog', { name: 'Выполнить: Error Feedback Quest' }).getByRole('button', { name: 'Завершить квест' }).click()
   await page.getByRole('alert').filter({ hasText: /500|Test failure/ }).first().waitFor()
   await takeScreenshot(page, '02-09-error-toast.png')
   await page.unroute('**/api/v2/tasks/*/executions')

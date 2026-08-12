@@ -1,6 +1,7 @@
 use std::{path::PathBuf, sync::Arc};
 
 use chrono::{DateTime, Days, Months, NaiveDate, Utc};
+use chrono_tz::Tz;
 use thiserror::Error;
 use uuid::Uuid;
 
@@ -8,7 +9,8 @@ use crate::{
     domain::{
         Dashboard, DayFinalization, Level, Profile, ProfileBalance, ProfileLevelState,
         ProfilePhoto, ProfilePhotoSummary, ProgressionConfig, ProgressionEngine,
-        ProgressionSummary, Sphere, Task, TaskCadence, TaskExecution, TaskKind, TaskStatus,
+        ProgressionSummary, Sphere, Task, TaskAvailability, TaskCadence, TaskExecution, TaskKind,
+        TaskScheduleState, TaskStatus,
     },
     infrastructure::{Repository, RepositoryError},
 };
@@ -153,6 +155,7 @@ impl<R: Repository> ProgressionService<R> {
         require_non_empty("full_name", &request.full_name)?;
         require_non_empty("occupation", &request.occupation)?;
         require_non_empty("timezone", &request.timezone)?;
+        validate_timezone(&request.timezone)?;
         let now = Utc::now();
 
         let profile = Profile {
@@ -225,6 +228,7 @@ impl<R: Repository> ProgressionService<R> {
         }
         if let Some(timezone) = request.timezone {
             require_non_empty("timezone", &timezone)?;
+            validate_timezone(&timezone)?;
             profile.timezone = timezone.trim().to_owned();
         }
         profile.updated_at = Utc::now();
@@ -602,8 +606,36 @@ impl<R: Repository> ProgressionService<R> {
         validate_rate("actual_rate", request.actual_rate)?;
 
         let completed_at = request.completed_at.unwrap_or_else(Utc::now);
+        let profile = self.get_profile(actor, task.profile_id).await?;
+        let timezone = parse_timezone(&profile.timezone)?;
+        let completed_on = completed_at.with_timezone(&timezone).date_naive();
+        if completed_on < task.starts_on {
+            return Err(ServiceError::Conflict(
+                "task is not available before starts_on".to_owned(),
+            ));
+        }
         let (period_start, period_end) =
-            compute_period_bounds(task.starts_on, completed_at.date_naive(), task.cadence);
+            compute_period_bounds(task.starts_on, completed_on, task.cadence);
+        let existing_executions = self
+            .repository
+            .list_executions(task.profile_id)
+            .await
+            .map_err(Self::storage_error)?;
+        let already_completed = existing_executions.iter().any(|execution| {
+            if execution.task_id != task.id {
+                return false;
+            }
+            let existing_completed_on =
+                execution.completed_at.with_timezone(&timezone).date_naive();
+            existing_completed_on >= task.starts_on
+                && compute_period_bounds(task.starts_on, existing_completed_on, task.cadence)
+                    == (period_start, period_end)
+        });
+        if already_completed {
+            return Err(ServiceError::Conflict(
+                "task is already completed for this cadence period".to_owned(),
+            ));
+        }
         let (execution, _) = self
             .repository
             .create_execution(
@@ -806,6 +838,19 @@ impl<R: Repository> ProgressionService<R> {
     ) -> Result<DayFinalization, ServiceError> {
         self.authorize(actor, request.profile_id)?;
         self.ensure_profile_exists(request.profile_id).await?;
+        let already_finalized = self
+            .repository
+            .list_day_finalizations(request.profile_id)
+            .await
+            .map_err(Self::storage_error)?
+            .iter()
+            .any(|item| item.date == request.date);
+        if already_finalized {
+            return Err(ServiceError::Conflict(
+                "day is already finalized; delete the existing finalization before closing it again"
+                    .to_owned(),
+            ));
+        }
         let finalization = DayFinalization {
             id: Uuid::new_v4(),
             profile_id: request.profile_id,
@@ -935,6 +980,18 @@ impl<R: Repository> ProgressionService<R> {
                 .map(|photo| self.photo_summary(&photo)),
             None => None,
         };
+        let timezone = parse_timezone(&profile.timezone)?;
+        let today = Utc::now().with_timezone(&timezone).date_naive();
+        let task_schedule = build_task_schedule(&tasks, &recent_executions, today, timezone);
+        let execution_queue = tasks
+            .iter()
+            .filter(|task| {
+                task_schedule.iter().any(|state| {
+                    state.task_id == task.id && state.availability == TaskAvailability::Available
+                })
+            })
+            .cloned()
+            .collect();
 
         Ok(Dashboard {
             profile,
@@ -945,7 +1002,8 @@ impl<R: Repository> ProgressionService<R> {
                 current_level_id: current_level.id,
             },
             tasks: tasks.clone(),
-            execution_queue: tasks,
+            execution_queue,
+            task_schedule,
             recent_executions,
             balances,
             levels,
@@ -1072,6 +1130,73 @@ fn require_non_empty(field: &str, value: &str) -> Result<(), ServiceError> {
     Ok(())
 }
 
+fn parse_timezone(value: &str) -> Result<Tz, ServiceError> {
+    value
+        .trim()
+        .parse::<Tz>()
+        .map_err(|_| ServiceError::Validation("timezone must be a valid IANA timezone".to_owned()))
+}
+
+fn validate_timezone(value: &str) -> Result<(), ServiceError> {
+    parse_timezone(value).map(|_| ())
+}
+
+fn build_task_schedule(
+    tasks: &[Task],
+    executions: &[TaskExecution],
+    today: NaiveDate,
+    timezone: Tz,
+) -> Vec<TaskScheduleState> {
+    tasks
+        .iter()
+        .map(|task| {
+            if task.status != TaskStatus::Planned {
+                return TaskScheduleState {
+                    task_id: task.id,
+                    availability: TaskAvailability::Inactive,
+                    period_start: None,
+                    period_end: None,
+                    next_available_on: None,
+                };
+            }
+            if today < task.starts_on {
+                return TaskScheduleState {
+                    task_id: task.id,
+                    availability: TaskAvailability::NotStarted,
+                    period_start: None,
+                    period_end: None,
+                    next_available_on: Some(task.starts_on),
+                };
+            }
+
+            let (period_start, period_end) =
+                compute_period_bounds(task.starts_on, today, task.cadence);
+            let completed = executions.iter().any(|execution| {
+                if execution.task_id != task.id {
+                    return false;
+                }
+                let completed_on = execution.completed_at.with_timezone(&timezone).date_naive();
+                if completed_on < task.starts_on {
+                    return false;
+                }
+                compute_period_bounds(task.starts_on, completed_on, task.cadence)
+                    == (period_start, period_end)
+            });
+            TaskScheduleState {
+                task_id: task.id,
+                availability: if completed {
+                    TaskAvailability::Completed
+                } else {
+                    TaskAvailability::Available
+                },
+                period_start: Some(period_start),
+                period_end: Some(period_end),
+                next_available_on: completed.then_some(period_end + Days::new(1)),
+            }
+        })
+        .collect()
+}
+
 fn sanitize_file_name(name: &str) -> String {
     let fallback = "upload.bin";
     let candidate = if name.trim().is_empty() {
@@ -1117,23 +1242,25 @@ fn compute_period_bounds(
             (period_start, period_start + Days::new(6))
         }
         TaskCadence::Month => {
-            let mut period_start = starts_on;
+            let mut offset = 0;
             loop {
-                let next_start = period_start + Months::new(1);
+                let period_start = starts_on + Months::new(offset);
+                let next_start = starts_on + Months::new(offset + 1);
                 if next_start > completed_on {
                     return (period_start, next_start - Days::new(1));
                 }
-                period_start = next_start;
+                offset += 1;
             }
         }
         TaskCadence::Year => {
-            let mut period_start = starts_on;
+            let mut offset = 0;
             loop {
-                let next_start = period_start + Months::new(12);
+                let period_start = starts_on + Months::new(offset);
+                let next_start = starts_on + Months::new(offset + 12);
                 if next_start > completed_on {
                     return (period_start, next_start - Days::new(1));
                 }
-                period_start = next_start;
+                offset += 12;
             }
         }
     }
@@ -1143,16 +1270,154 @@ fn compute_period_bounds(
 mod tests {
     use std::sync::Arc;
 
-    use chrono::NaiveDate;
+    use chrono::{Days, NaiveDate, TimeZone, Utc};
 
     use super::{
         Actor, CreateProfileRequest, CreateTaskExecutionRequest, CreateTaskRequest, PhotoUpload,
-        ProgressionService,
+        ProgressionService, UpdateProfileRequest, build_task_schedule, compute_period_bounds,
     };
     use crate::{
-        domain::{TaskCadence, TaskKind},
+        domain::{Task, TaskAvailability, TaskCadence, TaskExecution, TaskKind, TaskStatus},
         infrastructure::SqliteRepository,
     };
+
+    fn task(cadence: TaskCadence, starts_on: NaiveDate, status: TaskStatus) -> Task {
+        let now = Utc::now();
+        Task {
+            id: uuid::Uuid::new_v4(),
+            profile_id: uuid::Uuid::new_v4(),
+            title: "Schedule test".into(),
+            sphere_id: None,
+            kind: TaskKind::Positive,
+            planned_weight: 1,
+            planned_score: 3,
+            planned_rate: 80,
+            cadence,
+            starts_on,
+            status,
+            created_at: now,
+            updated_at: now,
+        }
+    }
+
+    #[test]
+    fn cadence_periods_are_anchored_to_task_start() {
+        let start = NaiveDate::from_ymd_opt(2026, 1, 31).unwrap();
+        assert_eq!(
+            compute_period_bounds(
+                start,
+                NaiveDate::from_ymd_opt(2026, 2, 2).unwrap(),
+                TaskCadence::Week
+            ),
+            (start, NaiveDate::from_ymd_opt(2026, 2, 6).unwrap())
+        );
+        assert_eq!(
+            compute_period_bounds(
+                start,
+                NaiveDate::from_ymd_opt(2026, 2, 28).unwrap(),
+                TaskCadence::Month
+            ),
+            (
+                NaiveDate::from_ymd_opt(2026, 2, 28).unwrap(),
+                NaiveDate::from_ymd_opt(2026, 3, 30).unwrap()
+            )
+        );
+        assert_eq!(
+            compute_period_bounds(
+                start,
+                NaiveDate::from_ymd_opt(2027, 2, 1).unwrap(),
+                TaskCadence::Year
+            ),
+            (
+                NaiveDate::from_ymd_opt(2027, 1, 31).unwrap(),
+                NaiveDate::from_ymd_opt(2028, 1, 30).unwrap()
+            )
+        );
+        let leap_start = NaiveDate::from_ymd_opt(2024, 2, 29).unwrap();
+        assert_eq!(
+            compute_period_bounds(
+                leap_start,
+                NaiveDate::from_ymd_opt(2025, 2, 28).unwrap(),
+                TaskCadence::Year
+            ),
+            (
+                NaiveDate::from_ymd_opt(2025, 2, 28).unwrap(),
+                NaiveDate::from_ymd_opt(2026, 2, 27).unwrap()
+            )
+        );
+        assert_eq!(
+            compute_period_bounds(
+                leap_start,
+                NaiveDate::from_ymd_opt(2028, 2, 29).unwrap(),
+                TaskCadence::Year
+            ),
+            (
+                NaiveDate::from_ymd_opt(2028, 2, 29).unwrap(),
+                NaiveDate::from_ymd_opt(2029, 2, 27).unwrap()
+            )
+        );
+    }
+
+    #[test]
+    fn profile_timezones_can_resolve_different_local_dates_for_one_instant() {
+        let instant = Utc.with_ymd_and_hms(2026, 8, 12, 1, 0, 0).unwrap();
+        let samara = super::parse_timezone("Europe/Samara").unwrap();
+        let los_angeles = super::parse_timezone("America/Los_Angeles").unwrap();
+        assert_eq!(
+            instant.with_timezone(&samara).date_naive(),
+            NaiveDate::from_ymd_opt(2026, 8, 12).unwrap()
+        );
+        assert_eq!(
+            instant.with_timezone(&los_angeles).date_naive(),
+            NaiveDate::from_ymd_opt(2026, 8, 11).unwrap()
+        );
+    }
+
+    #[test]
+    fn task_schedule_distinguishes_all_availability_states() {
+        let today = NaiveDate::from_ymd_opt(2026, 8, 12).unwrap();
+        let available = task(TaskCadence::Day, today, TaskStatus::Planned);
+        let completed = task(TaskCadence::Day, today, TaskStatus::Planned);
+        let future = task(
+            TaskCadence::Day,
+            NaiveDate::from_ymd_opt(2026, 8, 13).unwrap(),
+            TaskStatus::Planned,
+        );
+        let inactive = task(TaskCadence::Day, today, TaskStatus::Archived);
+        let execution = TaskExecution {
+            id: uuid::Uuid::new_v4(),
+            task_id: completed.id,
+            profile_id: completed.profile_id,
+            actual_score: 3,
+            actual_rate: 100,
+            completed_at: Utc::now(),
+            // Stored bounds may come from a pre-0.6.0 UTC calculation. The schedule
+            // deliberately derives the local period again from completed_at.
+            period_start: NaiveDate::from_ymd_opt(2000, 1, 1).unwrap(),
+            period_end: NaiveDate::from_ymd_opt(2000, 1, 1).unwrap(),
+            created_at: Utc::now(),
+        };
+        let states = build_task_schedule(
+            &[
+                available.clone(),
+                completed.clone(),
+                future.clone(),
+                inactive.clone(),
+            ],
+            &[execution],
+            today,
+            chrono_tz::UTC,
+        );
+        assert_eq!(states[0].availability, TaskAvailability::Available);
+        assert_eq!(states[1].availability, TaskAvailability::Completed);
+        assert_eq!(
+            states[1].next_available_on,
+            Some(NaiveDate::from_ymd_opt(2026, 8, 13).unwrap())
+        );
+        assert_eq!(states[2].availability, TaskAvailability::NotStarted);
+        assert_eq!(states[2].next_available_on, Some(future.starts_on));
+        assert_eq!(states[3].availability, TaskAvailability::Inactive);
+    }
 
     #[tokio::test]
     async fn create_execution_updates_dashboard_balance() {
@@ -1175,6 +1440,41 @@ mod tests {
         let actor = Actor {
             profile_id: profile.id,
         };
+        let future_task = service
+            .create_task(
+                actor,
+                CreateTaskRequest {
+                    profile_id: profile.id,
+                    title: "Future run".into(),
+                    sphere_id: None,
+                    kind: TaskKind::Positive,
+                    planned_weight: 2,
+                    planned_score: 4,
+                    planned_rate: 90,
+                    cadence: TaskCadence::Day,
+                    starts_on: Utc::now()
+                        .with_timezone(&"Europe/Samara".parse::<chrono_tz::Tz>().unwrap())
+                        .date_naive()
+                        + Days::new(1),
+                },
+            )
+            .await
+            .unwrap();
+        let future_execution = service
+            .create_execution(
+                actor,
+                future_task.id,
+                CreateTaskExecutionRequest {
+                    actual_score: 5,
+                    actual_rate: 95,
+                    completed_at: None,
+                },
+            )
+            .await;
+        assert!(matches!(
+            future_execution,
+            Err(super::ServiceError::Conflict(_))
+        ));
         let task = service
             .create_task(
                 actor,
@@ -1183,7 +1483,7 @@ mod tests {
                     title: "Run".into(),
                     sphere_id: None,
                     kind: TaskKind::Positive,
-                    planned_weight: 2,
+                    planned_weight: 5,
                     planned_score: 4,
                     planned_rate: 90,
                     cadence: TaskCadence::Day,
@@ -1193,7 +1493,9 @@ mod tests {
             .await
             .unwrap();
 
-        service
+        let before = service.dashboard(actor, profile.id).await.unwrap();
+        let previous_level_id = before.current.current_level_id;
+        let execution = service
             .create_execution(
                 actor,
                 task.id,
@@ -1206,8 +1508,84 @@ mod tests {
             .await
             .unwrap();
 
+        let duplicate = service
+            .create_execution(
+                actor,
+                task.id,
+                CreateTaskExecutionRequest {
+                    actual_score: 5,
+                    actual_rate: 95,
+                    completed_at: None,
+                },
+            )
+            .await;
+        assert!(matches!(duplicate, Err(super::ServiceError::Conflict(_))));
+
         let dashboard = service.dashboard(actor, profile.id).await.unwrap();
-        assert_eq!(dashboard.current.balance_score, 2);
+        let balance = dashboard
+            .balances
+            .iter()
+            .find(|entry| entry.task_execution_id == execution.id)
+            .unwrap();
+        assert_eq!(balance.actual_weight, 5);
+        assert_eq!(balance.balance_after, 5);
+        assert_eq!(dashboard.current.balance_score, 5);
+        assert_ne!(dashboard.current.current_level_id, previous_level_id);
+        assert_eq!(dashboard.current.current_level, "x2");
+        assert!(dashboard.execution_queue.is_empty());
+        assert_eq!(
+            dashboard
+                .task_schedule
+                .iter()
+                .find(|state| state.task_id == task.id)
+                .unwrap()
+                .availability,
+            TaskAvailability::Completed
+        );
+    }
+
+    #[tokio::test]
+    async fn profile_rejects_invalid_iana_timezone() {
+        let database = tempfile::NamedTempFile::new().unwrap();
+        let upload_dir = tempfile::tempdir().unwrap();
+        let repository = Arc::new(SqliteRepository::new(database.path()).unwrap());
+        let service = ProgressionService::new(repository, upload_dir.path().to_path_buf());
+        let result = service
+            .create_profile(CreateProfileRequest {
+                full_name: "Test User".into(),
+                birth_date: NaiveDate::from_ymd_opt(1990, 1, 1).unwrap(),
+                occupation: "Builder".into(),
+                telegram: None,
+                email: None,
+                timezone: "Mars/Olympus".into(),
+            })
+            .await;
+        assert!(matches!(result, Err(super::ServiceError::Validation(_))));
+
+        let (profile, _) = service
+            .create_profile(CreateProfileRequest {
+                full_name: "Test User".into(),
+                birth_date: NaiveDate::from_ymd_opt(1990, 1, 1).unwrap(),
+                occupation: "Builder".into(),
+                telegram: None,
+                email: None,
+                timezone: "Europe/Samara".into(),
+            })
+            .await
+            .unwrap();
+        let update = service
+            .update_profile(
+                Actor {
+                    profile_id: profile.id,
+                },
+                profile.id,
+                UpdateProfileRequest {
+                    timezone: Some("Mars/Olympus".into()),
+                    ..UpdateProfileRequest::default()
+                },
+            )
+            .await;
+        assert!(matches!(update, Err(super::ServiceError::Validation(_))));
     }
 
     #[tokio::test]

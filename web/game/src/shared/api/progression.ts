@@ -39,9 +39,11 @@ export function useCreateExecutionApiMutation(options: { request?: ProgressionRe
   const client = useQueryClient()
   return useMutation({
     mutationFn: ({ taskId, profileId, payload }: { taskId: string; profileId: string; payload: CreateExecutionDto }) => createExecution(taskId, profileId, payload, options.request),
-    onSuccess: async (execution) => {
+    onSuccess: (execution) => {
       client.setQueryData(executionQueryKey(execution.profile_id, execution.id), execution)
-      await Promise.all([executionsQueryKey(execution.profile_id), balancesQueryKey(execution.profile_id), dashboardQueryKey(execution.profile_id), ['profiles', execution.profile_id, 'tasks']].map((queryKey) => client.invalidateQueries({ queryKey })))
+    },
+    onSettled: async (_execution, _error, variables) => {
+      await Promise.all([executionsQueryKey(variables.profileId), balancesQueryKey(variables.profileId), dashboardQueryKey(variables.profileId), ['profiles', variables.profileId, 'tasks']].map((queryKey) => client.invalidateQueries({ queryKey })))
     },
   })
 }

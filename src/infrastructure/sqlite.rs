@@ -398,6 +398,21 @@ impl Repository for SqliteRepository {
     ) -> Result<(TaskExecution, ProfileBalance), RepositoryError> {
         let mut connection = self.connection()?;
         let tx = connection.transaction().map_err(map_sqlite_error)?;
+        let duplicate_exists: bool = tx
+            .query_row(
+                "SELECT EXISTS(
+                    SELECT 1 FROM task_executions
+                    WHERE task_id = ?1 AND period_start = ?2 AND period_end = ?3
+                )",
+                params![task.id, period_start, period_end],
+                |row| row.get(0),
+            )
+            .map_err(map_sqlite_error)?;
+        if duplicate_exists {
+            return Err(RepositoryError::Conflict(
+                "task is already completed for this cadence period".to_owned(),
+            ));
+        }
         let execution = TaskExecution {
             id: Uuid::new_v4(),
             task_id: task.id,

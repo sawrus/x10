@@ -17,6 +17,14 @@ export type TaskRequestOptions = Omit<ApiRequestOptions, 'actorId'> & {
 
 export const tasksQueryKey = (profileId: string) => ['profiles', profileId, 'tasks'] as const
 export const taskQueryKey = (profileId: string, taskId: string) => [...tasksQueryKey(profileId), 'detail', taskId] as const
+const dashboardQueryKey = (profileId: string) => ['profile', profileId, 'dashboard'] as const
+
+async function invalidateTaskCollections(queryClient: ReturnType<typeof useQueryClient>, profileId: string) {
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: tasksQueryKey(profileId), exact: true }),
+    queryClient.invalidateQueries({ queryKey: dashboardQueryKey(profileId), exact: true }),
+  ])
+}
 
 function requireTaskActorId(profileId: string, options?: TaskRequestOptions): ApiRequestOptions {
   const actorId = options?.actorId?.trim()
@@ -124,7 +132,7 @@ export function useCreateTaskApiMutation(options: UseCreateTaskApiMutationOption
     mutationFn: (payload) => createTask(payload, request),
     onSuccess: async (task, variables, onMutateResult, context) => {
       queryClient.setQueryData(taskQueryKey(task.profile_id, task.id), task)
-      await queryClient.invalidateQueries({ queryKey: tasksQueryKey(task.profile_id), exact: true })
+      await invalidateTaskCollections(queryClient, task.profile_id)
       onSuccess?.(task, variables, onMutateResult, context)
     },
   })
@@ -149,7 +157,7 @@ export function useUpdateTaskApiMutation(options: UseUpdateTaskApiMutationOption
     mutationFn: ({ payload, profileId, taskId }) => updateTask(taskId, profileId, payload, request),
     onSuccess: async (task, variables, onMutateResult, context) => {
       queryClient.setQueryData(taskQueryKey(task.profile_id, task.id), task)
-      await queryClient.invalidateQueries({ queryKey: tasksQueryKey(task.profile_id), exact: true })
+      await invalidateTaskCollections(queryClient, task.profile_id)
       onSuccess?.(task, variables, onMutateResult, context)
     },
   })
@@ -173,7 +181,7 @@ export function useDeleteTaskApiMutation(options: UseDeleteTaskApiMutationOption
     mutationFn: ({ profileId, taskId }) => deleteTask(taskId, profileId, request),
     onSuccess: async (response, variables, onMutateResult, context) => {
       queryClient.removeQueries({ queryKey: taskQueryKey(variables.profileId, variables.taskId), exact: true })
-      await queryClient.invalidateQueries({ queryKey: tasksQueryKey(variables.profileId), exact: true })
+      await invalidateTaskCollections(queryClient, variables.profileId)
       onSuccess?.(response, variables, onMutateResult, context)
     },
   })

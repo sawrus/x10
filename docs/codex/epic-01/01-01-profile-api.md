@@ -38,8 +38,8 @@ Epic 01
 
 ## Definition of Done
 
-- [ ] Profile API hooks готовы
-- [ ] Учитывается X-Actor-Id
+- [x] Profile API hooks готовы
+- [x] Учитывается X-Actor-Id
 
 ## Перед завершением
 

@@ -31,8 +31,8 @@ Frontend Skeleton
 
 ## Definition of Done
 
-- [ ] UI primitives есть
-- [ ] Компоненты типизированы
+- [x] UI primitives есть
+- [x] Компоненты типизированы
 
 ## Перед завершением
 

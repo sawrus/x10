@@ -31,8 +31,8 @@ QA / Seed / Demo
 
 ## Definition of Done
 
-- [ ] Build проходит
-- [ ] GameMap стабилен
+- [x] Build проходит
+- [x] GameMap стабилен
 
 ## Перед завершением
 

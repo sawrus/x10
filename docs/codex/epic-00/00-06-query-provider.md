@@ -36,8 +36,8 @@ Server state должен быть через TanStack Query.
 
 ## Definition of Done
 
-- [ ] Query provider подключен
-- [ ] Health hook работает
+- [x] Query provider подключен
+- [x] Health hook работает
 
 ## Перед завершением
 

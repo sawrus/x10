@@ -40,8 +40,8 @@ Tasks — это квесты игрока.
 
 ## Definition of Done
 
-- [ ] Task API готов
-- [ ] Учитывается profile_id и X-Actor-Id
+- [x] Task API готов
+- [x] Учитывается profile_id и X-Actor-Id
 
 ## Перед завершением
 

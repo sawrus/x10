@@ -36,7 +36,7 @@ Epic 05
 
 ## Definition of Done
 
-- [ ] Первый квест выполнен в onboarding
+- [x] Первый квест выполнен в onboarding
 
 ## Перед завершением
 

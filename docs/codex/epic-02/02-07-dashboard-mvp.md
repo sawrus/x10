@@ -37,7 +37,7 @@ Epic 02
 
 ## Definition of Done
 
-- [ ] Dashboard пригоден для игры
+- [x] Dashboard пригоден для игры
 
 ## Перед завершением
 

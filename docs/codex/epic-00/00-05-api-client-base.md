@@ -35,9 +35,9 @@ Frontend должен ходить в существующее Rust API.
 
 ## Definition of Done
 
-- [ ] Есть apiClient
-- [ ] Ошибки API типизированы
-- [ ] X-Actor-Id поддержан
+- [x] Есть apiClient
+- [x] Ошибки API типизированы
+- [x] X-Actor-Id поддержан
 
 ## Перед завершением
 

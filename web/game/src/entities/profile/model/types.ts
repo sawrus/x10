@@ -52,12 +52,23 @@ export type ProfileProgression = {
   readonly current_level_id: string
 }
 
+export type TaskAvailability = 'available' | 'completed' | 'not_started' | 'inactive'
+
+export type TaskScheduleState = {
+  readonly task_id: string
+  readonly availability: TaskAvailability
+  readonly period_start: string | null
+  readonly period_end: string | null
+  readonly next_available_on: string | null
+}
+
 export type ProfileDashboard = {
   readonly current: ProfileProgression
   readonly current_photo: ProfilePhotoSummary | null
   readonly profile: Profile
   readonly tasks: Task[]
   readonly execution_queue: Task[]
+  readonly task_schedule: TaskScheduleState[]
   readonly recent_executions: TaskExecution[]
   readonly balances: ProfileBalance[]
   readonly levels: Level[]

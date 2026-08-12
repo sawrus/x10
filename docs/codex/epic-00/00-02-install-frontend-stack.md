@@ -34,8 +34,8 @@ Frontend Skeleton
 
 ## Definition of Done
 
-- [ ] npm run build проходит
-- [ ] Зависимости добавлены минимально
+- [x] npm run build проходит
+- [x] Зависимости добавлены минимально
 
 ## Перед завершением
 

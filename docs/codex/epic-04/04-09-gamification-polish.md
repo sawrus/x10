@@ -32,7 +32,7 @@ Gamification Polish
 
 ## Definition of Done
 
-- [ ] UI выглядит как Life RPG
+- [x] UI выглядит как Life RPG
 
 ## Перед завершением
 
