@@ -71,6 +71,24 @@ pub enum TaskCadence {
     Year,
 }
 
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum TaskAvailability {
+    Available,
+    Completed,
+    NotStarted,
+    Inactive,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, ToSchema)]
+pub struct TaskScheduleState {
+    pub task_id: Uuid,
+    pub availability: TaskAvailability,
+    pub period_start: Option<NaiveDate>,
+    pub period_end: Option<NaiveDate>,
+    pub next_available_on: Option<NaiveDate>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct Task {
     pub id: Uuid,
@@ -157,6 +175,7 @@ pub struct Dashboard {
     pub current: ProgressionSummary,
     pub tasks: Vec<Task>,
     pub execution_queue: Vec<Task>,
+    pub task_schedule: Vec<TaskScheduleState>,
     pub recent_executions: Vec<TaskExecution>,
     pub balances: Vec<ProfileBalance>,
     pub levels: Vec<Level>,

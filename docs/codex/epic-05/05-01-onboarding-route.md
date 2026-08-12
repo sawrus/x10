@@ -38,7 +38,7 @@ Epic 05
 
 ## Definition of Done
 
-- [ ] Onboarding route есть
+- [x] Onboarding route есть
 
 ## Перед завершением
 

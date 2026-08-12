@@ -31,8 +31,8 @@ Frontend Skeleton
 
 ## Definition of Done
 
-- [ ] Создан frontend audit
-- [ ] Нет изменений бизнес-логики backend
+- [x] Создан frontend audit
+- [x] Нет изменений бизнес-логики backend
 
 ## Перед завершением
 

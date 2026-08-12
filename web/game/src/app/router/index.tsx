@@ -1,12 +1,14 @@
+import { lazy, Suspense, type ReactNode } from 'react'
 import { createBrowserRouter } from 'react-router-dom'
-
-import { DashboardPage } from '../../pages/dashboard'
-import { CharacterPage } from '../../pages/character'
-import { HistoryPage } from '../../pages/history'
-import { OnboardingPage } from '../../pages/onboarding'
-import { QuestsPage } from '../../pages/quests'
-import { SpheresPage } from '../../pages/spheres'
 import { AppShell } from '../../widgets/app-shell'
+
+const DashboardPage = lazy(() => import('../../pages/dashboard').then((module) => ({ default: module.DashboardPage })))
+const CharacterPage = lazy(() => import('../../pages/character').then((module) => ({ default: module.CharacterPage })))
+const HistoryPage = lazy(() => import('../../pages/history').then((module) => ({ default: module.HistoryPage })))
+const OnboardingPage = lazy(() => import('../../pages/onboarding').then((module) => ({ default: module.OnboardingPage })))
+const QuestsPage = lazy(() => import('../../pages/quests').then((module) => ({ default: module.QuestsPage })))
+const SpheresPage = lazy(() => import('../../pages/spheres').then((module) => ({ default: module.SpheresPage })))
+const screen = (page: ReactNode) => <Suspense fallback={<p aria-busy="true">Загружаем экран…</p>}>{page}</Suspense>
 
 export const router = createBrowserRouter(
   [
@@ -16,27 +18,27 @@ export const router = createBrowserRouter(
       children: [
         {
           index: true,
-          element: <DashboardPage />,
+          element: screen(<DashboardPage />),
         },
         {
           path: 'spheres',
-          element: <SpheresPage />,
+          element: screen(<SpheresPage />),
         },
         {
           path: 'quests',
-          element: <QuestsPage />,
+          element: screen(<QuestsPage />),
         },
         {
           path: 'character',
-          element: <CharacterPage />,
+          element: screen(<CharacterPage />),
         },
         {
           path: 'history',
-          element: <HistoryPage />,
+          element: screen(<HistoryPage />),
         },
         {
           path: 'onboarding',
-          element: <OnboardingPage />,
+          element: screen(<OnboardingPage />),
         },
       ],
     },

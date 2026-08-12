@@ -32,8 +32,8 @@ Epic 04
 
 ## Definition of Done
 
-- [ ] Phaser установлен
-- [ ] Build успешен
+- [x] Phaser установлен
+- [x] Build успешен
 
 ## Перед завершением
 

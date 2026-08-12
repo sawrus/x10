@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0 - 2026-08-12
+
+- Made the backend the source of truth for timezone-aware, `starts_on`-anchored quest cadence and exposed additive dashboard task schedule states.
+- Restricted the execution queue to currently available quests and transactionally rejected duplicate cadence-period executions.
+- Corrected balance, level, sphere, day-finalization, Phaser feedback, and analytics to use authoritative backend data.
+- Added full ESLint/JSX accessibility checks, lazy game routes, an initial 200 KiB gzip bundle gate, and assertive Epics 03–05 browser coverage.
+- Fixed stale Phaser Event Bus listeners that could show a false error after a successfully finalized day following Dashboard remounts.
+- Reconciled stale active-quest cards after cadence conflicts, refreshed Dashboard on remount and task changes, and prevented duplicate quest submissions.
+- Reconciled the 60-prompt/101-criterion Codex implementation audit, progress tracking, API reference, README, and version metadata.
+
 ## 0.5.0 - 2026-08-11
 
 - Added the Life RPG daily loop, progress history, starter onboarding flow, and initial Phaser life map feedback layer.

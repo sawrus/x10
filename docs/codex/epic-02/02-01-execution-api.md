@@ -39,7 +39,7 @@ Epic 02
 
 ## Definition of Done
 
-- [ ] Execution API готов
+- [x] Execution API готов
 
 ## Перед завершением
 

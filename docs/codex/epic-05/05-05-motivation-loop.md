@@ -36,7 +36,7 @@ Epic 05
 
 ## Definition of Done
 
-- [ ] Показывается daily/weekly мотивация
+- [x] Показывается daily/weekly мотивация
 
 ## Перед завершением
 

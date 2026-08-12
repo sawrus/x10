@@ -1,9 +1,10 @@
-.PHONY: help build fmt lint test run actor-id clean web-build web-test game-build game-test game-dev game-stack game-start game-stop e2e-test
+.PHONY: help build fmt format-check lint test run actor-id clean web-build web-test game-build game-test game-bundle-check game-dev game-stack game-start game-stop e2e-test
 
 help:
 	@printf "Available targets:\n"
 	@printf "  build  - Build the backend\n"
 	@printf "  fmt    - Format Rust sources\n"
+	@printf "  format-check - Verify Rust formatting without rewriting files\n"
 	@printf "  lint   - Run clippy with warnings denied\n"
 	@printf "  test   - Run unit and integration tests\n"
 	@printf "  run    - Start the backend locally\n"
@@ -11,6 +12,7 @@ help:
 	@printf "  web-test  - Run lightweight frontend smoke tests\n"
 	@printf "  game-build - Build only the React game frontend\n"
 	@printf "  game-test  - Run React game frontend unit and interaction tests\n"
+	@printf "  game-bundle-check - Enforce the 200 KiB gzip initial game bundle budget\n"
 	@printf "  game-dev   - Start the React game frontend dev server\n"
 	@printf "  game-stack - Start backend and React game frontend together\n"
 	@printf "  game-start - Alias for game-stack\n"
@@ -25,8 +27,12 @@ build: web-build
 fmt:
 	cargo fmt --all
 
+format-check:
+	cargo fmt --all -- --check
+
 lint:
 	cargo clippy --all-targets --all-features -- -D warnings
+	cd web/game && npm run lint && npm run typecheck
 
 test: web-test game-test
 	cargo test -j 1
@@ -45,6 +51,9 @@ game-build:
 
 game-test:
 	cd web/game && npm test
+
+game-bundle-check: game-build
+	node web/game/scripts/check-bundle.mjs
 
 game-dev:
 	./web/game/dev.sh

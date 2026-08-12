@@ -35,7 +35,7 @@ Epic 02
 
 ## Definition of Done
 
-- [ ] Balance history загружается
+- [x] Balance history загружается
 
 ## Перед завершением
 

@@ -32,8 +32,8 @@ Frontend Skeleton
 
 ## Definition of Done
 
-- [ ] Маршруты открываются
-- [ ] Есть общий layout
+- [x] Маршруты открываются
+- [x] Есть общий layout
 
 ## Перед завершением
 

@@ -1,5 +1,14 @@
 # Progress
 
+## Verification 0.6.0
+
+- [x] Все 62 фактически присутствующие prompt-задачи (исходный план ошибочно указывал 60) и 101 пункт Definition of Done повторно проверены по production-коду и воспроизводимым evidence.
+- [x] Матрица доказательств опубликована в `IMPLEMENTATION_AUDIT.md`.
+- [x] Cadence и доступность перенесены в backend source-of-truth; очередь исключает future/inactive/completed задания.
+- [x] Исправлены authoritative balance/level events, UUID sphere highlighting и analytics без двойного счёта.
+- [x] Полный onboarding/day/history/Phaser сценарий проверяется assertions, axe и временной БД.
+- [x] Format, lint, typecheck, unit/integration, build, bundle и E2E gates проходят.
+
 ## Epic 0. Архитектура frontend
 
 - [x] 00-01 Проверка структуры проекта

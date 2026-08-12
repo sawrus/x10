@@ -19,8 +19,8 @@ use crate::{
     },
     domain::{
         Dashboard, DayFinalization, Level, Profile, ProfileBalance, ProfileLevelState,
-        ProfilePhotoSummary, ProgressionSummary, Sphere, Task, TaskCadence, TaskExecution,
-        TaskKind, TaskStatus,
+        ProfilePhotoSummary, ProgressionSummary, Sphere, Task, TaskAvailability, TaskCadence,
+        TaskExecution, TaskKind, TaskScheduleState, TaskStatus,
     },
 };
 
@@ -100,6 +100,8 @@ impl Modify for ServerAddon {
             TaskKind,
             TaskStatus,
             TaskCadence,
+            TaskAvailability,
+            TaskScheduleState,
             TaskExecution,
             ProfileBalance,
             Level,
@@ -111,7 +113,7 @@ impl Modify for ServerAddon {
     ),
     info(
         title = "x10 backend API",
-        version = "0.4.5",
+        version = "0.6.0",
         description = "Interactive API documentation for the x10 admin backend."
     )
 )]

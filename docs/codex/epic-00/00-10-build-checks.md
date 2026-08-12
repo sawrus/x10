@@ -32,8 +32,8 @@ Frontend Skeleton
 
 ## Definition of Done
 
-- [ ] npm run build проходит
-- [ ] README обновлён
+- [x] npm run build проходит
+- [x] README обновлён
 
 ## Перед завершением
 

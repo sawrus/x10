@@ -32,7 +32,7 @@ Game Feedback Layer
 
 ## Definition of Done
 
-- [ ] События доходят до Phaser
+- [x] События доходят до Phaser
 
 ## Перед завершением
 

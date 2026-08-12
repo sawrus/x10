@@ -36,8 +36,8 @@ Epic 01
 
 ## Definition of Done
 
-- [ ] Карточка переиспользуемая
-- [ ] Есть loading/error states
+- [x] Карточка переиспользуемая
+- [x] Есть loading/error states
 
 ## Перед завершением
 

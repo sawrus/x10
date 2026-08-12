@@ -38,7 +38,7 @@ Backend поддерживает закрытие дня.
 
 ## Definition of Done
 
-- [ ] Day finalization API готов
+- [x] Day finalization API готов
 
 ## Перед завершением
 

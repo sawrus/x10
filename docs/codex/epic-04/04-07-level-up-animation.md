@@ -32,7 +32,7 @@ Level Up — сильный момент в RPG.
 
 ## Definition of Done
 
-- [ ] Level up event отображается
+- [x] Level up event отображается
 
 ## Перед завершением
 

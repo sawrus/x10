@@ -31,8 +31,8 @@ Game Dashboard
 
 ## Definition of Done
 
-- [ ] Навигация удобная
-- [ ] Работает mobile layout
+- [x] Навигация удобная
+- [x] Работает mobile layout
 
 ## Перед завершением
 

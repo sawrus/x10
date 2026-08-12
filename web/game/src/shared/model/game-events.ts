@@ -17,13 +17,16 @@ export type BalanceChangedEvent = {
 
 export type LevelUpEvent = {
   readonly profileId: ProfileId
-  readonly previousLevel: number
-  readonly nextLevel: number
+  readonly previousLevelId: string
+  readonly previousLevelCode: string
+  readonly nextLevelId: string
+  readonly nextLevelCode: string
 }
 
 export type DayFinalizedEvent = {
   readonly profileId: ProfileId
-  readonly dayNumber: number
+  readonly finalizationId: string
+  readonly date: string
   readonly completedQuestIds: readonly string[]
 }
 
@@ -31,7 +34,7 @@ export type SphereHighlightEvent = {
   readonly active: boolean
   readonly profileId?: ProfileId
   readonly reason?: string
-  readonly sphereId: SphereId
+  readonly sphereId: SphereId | null
   readonly source?: 'hud' | 'map' | 'quest-log' | 'system'
 }
 

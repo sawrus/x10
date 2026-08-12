@@ -32,8 +32,8 @@ Frontend Skeleton
 
 ## Definition of Done
 
-- [ ] profileId можно установить
-- [ ] Server state не хранится в Zustand
+- [x] profileId можно установить
+- [x] Server state не хранится в Zustand
 
 ## Перед завершением
 

@@ -38,7 +38,7 @@ Epic 03
 
 ## Definition of Done
 
-- [ ] History VM готова
+- [x] History VM готова
 
 ## Перед завершением
 

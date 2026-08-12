@@ -38,7 +38,7 @@ Epic 02
 
 ## Definition of Done
 
-- [ ] Levels API готов
+- [x] Levels API готов
 
 ## Перед завершением
 
