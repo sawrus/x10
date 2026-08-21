@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.1 - 2026-08-21
+
+- Replaced the dashboard route widget with the accessible 2.5D Expedition Station: a workshop, train, platform, interactive quest points, and a visual hero transition after completing a real quest.
+
+## 0.7.0 - 2026-08-21
+
+- Added the Expedition Worlds campaign to the Life RPG dashboard: a persistent three-chapter forest route, non-punitive chapter gates, story artifacts, and an accessible Phaser map.
+- Added a CC0 asset-source registry for the planned Kenney visual and sound packs.
+
 ## 0.6.0 - 2026-08-12
 
 - Made the backend the source of truth for timezone-aware, `starts_on`-anchored quest cadence and exposed additive dashboard task schedule states.

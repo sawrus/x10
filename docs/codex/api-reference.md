@@ -125,6 +125,10 @@ type TaskScheduleState = {
 
 `execution_queue` содержит только задания с `availability: "available"`.
 
+Dashboard также возвращает `campaign`: текущую главу лесного маршрута, фактическое число уникальных выполненных квестов и закрытых дней, а также постоянные найденные артефакты. Артефакты открываются идемпотентно после выполнения квеста или закрытия дня и не теряются при пропуске дня.
+
+- `POST /api/v2/profiles/{profile_id}/campaign/artifacts/{code}/view` отмечает уже найденную запись дневника прочитанной и требует совпадающий `X-Actor-Id`.
+
 ## Levels
 
 - `GET /api/v2/profiles/{profile_id}/levels`

@@ -112,6 +112,12 @@ async function takeScreenshot(page, name) {
   })
 }
 
+async function gameNavigate(page, label) {
+  const menuToggle = page.getByRole('button', { name: 'Открыть меню' })
+  if (await menuToggle.count()) await menuToggle.click()
+  await page.getByRole('link', { name: label, exact: true }).click()
+}
+
 async function assertNoCriticalAccessibilityViolations(page, label) {
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
   assert.deepEqual(
@@ -473,6 +479,31 @@ async function seedEpic02Scenario(apiRequest) {
   return { profile, task: uiTask }
 }
 
+async function advanceExpeditionScenario(apiRequest, profileId, startIndex, count, finalizedDays) {
+  const headers = { 'x-actor-id': profileId }
+  for (let index = startIndex; index < startIndex + count; index += 1) {
+    const taskResponse = await apiRequest.post(`${backendUrl}/api/v2/tasks`, {
+      headers,
+      data: {
+        cadence: 'day', kind: 'positive', planned_rate: 85, planned_score: 4, planned_weight: 1,
+        profile_id: profileId, sphere_id: null, starts_on: new Date().toISOString().slice(0, 10),
+        title: `Expedition milestone ${index}`,
+      },
+    })
+    assert.equal(taskResponse.status(), 201)
+    const task = await taskResponse.json()
+    const executionResponse = await apiRequest.post(`${backendUrl}/api/v2/tasks/${task.id}/executions`, {
+      headers,
+      data: { actual_score: 5, actual_rate: 100 },
+    })
+    assert.equal(executionResponse.status(), 201)
+  }
+  for (const date of finalizedDays) {
+    const finalizationResponse = await apiRequest.post(`${backendUrl}/api/v2/profiles/${profileId}/days/${date}/finalize`, { headers })
+    assert.equal(finalizationResponse.status(), 201)
+  }
+}
+
 let browser
 
 try {
@@ -490,7 +521,7 @@ try {
   let page = await context.newPage()
 
   await page.goto(frontendUrl, { waitUntil: 'networkidle' })
-  await page.getByRole('link', { name: 'Character', exact: true }).click()
+  await gameNavigate(page, 'Лист персонажа')
   await page.getByRole('heading', { name: 'Здесь появится ваш персонаж' }).waitFor()
   await assertNoCriticalAccessibilityViolations(page, 'empty profile')
   await takeScreenshot(page, 'empty-profile.png')
@@ -502,14 +533,14 @@ try {
     const deleteStarterSphereResponse = await context.request.delete(`${backendUrl}/api/v2/spheres/${sphere.id}`)
     assert.equal(deleteStarterSphereResponse.status(), 204)
   }
-  await page.getByRole('link', { name: 'Spheres', exact: true }).click()
+  await gameNavigate(page, 'Земли жизни')
   await page.reload({ waitUntil: 'networkidle' })
   await page.getByRole('heading', { name: 'Сферы жизни' }).waitFor()
   await page.getByRole('heading', { name: 'Начните с одной важной сферы' }).waitFor()
   await assertNoCriticalAccessibilityViolations(page, 'empty spheres')
   await takeScreenshot(page, 'empty-spheres.png')
 
-  await page.getByRole('link', { name: 'History', exact: true }).click()
+  await gameNavigate(page, 'Хроника')
   await page.getByRole('heading', { name: 'В хронике пока тихо' }).waitFor()
   await assertNoCriticalAccessibilityViolations(page, 'empty history')
   await takeScreenshot(page, 'empty-history.png')
@@ -528,7 +559,7 @@ try {
     localStorage.setItem('x10-game-app', JSON.stringify({ state: { profileId }, version: 0 }))
   }, emptyProfile.id)
   await page.reload({ waitUntil: 'networkidle' })
-  await page.getByRole('link', { name: 'Quests', exact: true }).click()
+  await page.getByRole('link', { name: 'Журнал квестов', exact: true }).click()
   await page.getByRole('heading', { name: 'У героя пока нет квестов' }).waitFor()
   await assertNoCriticalAccessibilityViolations(page, 'empty quests')
   await takeScreenshot(page, 'empty-quests.png')
@@ -541,7 +572,7 @@ try {
   await page.getByRole('heading', { name: 'Выберите героя для путешествия' }).waitFor()
   await takeScreenshot(page, 'dashboard.png')
 
-  await page.getByRole('link', { name: 'Spheres', exact: true }).click()
+  await page.getByRole('link', { name: 'Земли жизни', exact: true }).click()
   await page.getByRole('heading', { name: 'Сферы жизни' }).waitFor()
   await page.getByRole('button', { name: 'Добавить сферу' }).click()
   await page.getByText('Введите название сферы.').waitFor()
@@ -566,7 +597,7 @@ try {
   await page.getByText('вес 6', { exact: true }).waitFor()
   await takeScreenshot(page, 'spheres.png')
 
-  await page.getByRole('link', { name: 'Character', exact: true }).click()
+  await page.getByRole('link', { name: 'Лист персонажа', exact: true }).click()
   await page.getByRole('heading', { name: 'Create the hero sheet' }).waitFor()
   await page.getByRole('heading', { name: 'Reopen an existing hero' }).waitFor()
   await page.getByText('Pick a hero to open their character card.').waitFor()
@@ -707,7 +738,7 @@ try {
   assert.ok(activeHero?.id, 'Expected Test Hero to be available before seeding the Quest Board.')
   await seedQuestBoardScenario(context.request, activeHero.id)
 
-  await page.getByRole('link', { name: 'Quests', exact: true }).click()
+  await page.getByRole('link', { name: 'Журнал квестов', exact: true }).click()
   await page.getByRole('heading', { name: 'Доска квестов' }).waitFor()
   await page.getByRole('heading', { name: 'Добавить следующий шаг' }).waitFor()
   await takeScreenshot(page, 'quest-create-form.png')
@@ -781,11 +812,11 @@ try {
   await page.getByRole('heading', { name: 'Annual Vision Quest', exact: true }).waitFor()
   await takeScreenshot(page, 'quests-filtered.png')
 
-  await page.getByRole('link', { name: 'History', exact: true }).click()
+  await page.getByRole('link', { name: 'Хроника', exact: true }).click()
   await page.getByRole('heading', { name: 'Хроника прогресса' }).waitFor()
   await takeScreenshot(page, 'history.png')
 
-  await page.getByRole('link', { name: 'Onboarding', exact: true }).click()
+  await page.getByRole('link', { name: 'Начало пути', exact: true }).click()
   await page.getByRole('heading', { name: 'Знакомство с Life RPG' }).waitFor()
   await takeScreenshot(page, 'onboarding.png')
 
@@ -802,11 +833,14 @@ try {
     throw new Error(`Epic 02 Dashboard did not load at ${page.url()}. Stored state: ${storedState}. Page: ${pageContent.slice(0, 2_000)}`, { cause: error })
   }
   await page.getByRole('heading', { name: 'Уровень x2', exact: true }).waitFor()
-  await page.getByText('Плановый вес: 5').waitFor()
+  await page.getByText('Маршрут: 5 шага').waitFor()
   await assertNoCriticalAccessibilityViolations(page, 'epic 02 dashboard')
+  await page.getByRole('heading', { name: 'Вокзал экспедиции', exact: true }).waitFor()
+  await page.getByRole('heading', { name: 'Лагерь', exact: true }).waitFor()
+  await takeScreenshot(page, '07-01-expedition-campfire.png')
   for (const name of ['02-01-execution-api.png', '02-03-balance-history.png', '02-04-levels-api.png', '02-05-level-progress.png', '02-06-dashboard-api.png', '02-07-dashboard-mvp.png', '02-08-economy-explanation.png']) await takeScreenshot(page, name)
-  const questPanel = page.getByRole('heading', { name: 'Deep Work Quest' }).locator('xpath=ancestor::div[.//button[normalize-space()="Выполнить квест"]][1]')
-  await questPanel.getByRole('button', { name: 'Выполнить квест' }).click()
+  const questPanel = page.getByRole('heading', { name: 'Deep Work Quest' }).locator('xpath=ancestor::div[.//button[normalize-space()="Отправиться"]][1]')
+  await questPanel.getByRole('button', { name: 'Отправиться' }).click()
   const completionDialog = page.getByRole('dialog', { name: 'Выполнить: Deep Work Quest' })
   await completionDialog.waitFor()
   await completionDialog.getByLabel('Оценка результата').fill('5')
@@ -815,13 +849,28 @@ try {
   await takeScreenshot(page, '02-02-complete-quest-dialog.png')
   await completionDialog.getByRole('button', { name: 'Завершить квест' }).click()
   await page.getByRole('heading', { name: 'Уровень x3', exact: true }).waitFor()
-  await page.getByRole('link', { name: 'History', exact: true }).click()
+  await page.route('**/api/v2/tasks/*/executions', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: { code: 'INTERNAL_ERROR', message: 'Test failure' } }) }))
+  const errorQuestPanel = page.getByRole('heading', { name: 'Error Feedback Quest' }).locator('xpath=ancestor::div[.//button[normalize-space()="Отправиться"]][1]')
+  await errorQuestPanel.getByRole('button', { name: 'Отправиться' }).click()
+  await page.getByRole('dialog', { name: 'Выполнить: Error Feedback Quest' }).getByRole('button', { name: 'Завершить квест' }).click()
+  await page.getByRole('alert').filter({ hasText: /500|Test failure/ }).first().waitFor()
+  await takeScreenshot(page, '02-09-error-toast.png')
+  await page.unroute('**/api/v2/tasks/*/executions')
+  await advanceExpeditionScenario(context.request, epic02.profile.id, 1, 3, ['2026-08-01', '2026-08-02'])
+  await page.reload({ waitUntil: 'networkidle' })
+  await page.getByRole('heading', { name: 'Затерянные руины', exact: true }).waitFor()
+  await takeScreenshot(page, '07-02-expedition-ruins.png')
+  await advanceExpeditionScenario(context.request, epic02.profile.id, 4, 7, ['2026-08-03', '2026-08-04', '2026-08-05'])
+  await page.reload({ waitUntil: 'networkidle' })
+  await page.getByRole('heading', { name: 'Маяк', exact: true }).waitFor()
+  await takeScreenshot(page, '07-03-expedition-beacon.png')
+  await page.getByRole('link', { name: 'Хроника', exact: true }).click()
   await page.getByRole('heading', { name: 'Хроника прогресса' }).waitFor()
   await page.getByRole('heading', { name: 'Фильтры' }).waitFor()
   await takeScreenshot(page, '03-06-history-api-hooks.png')
   await takeScreenshot(page, '03-07-progress-history-page.png')
   await takeScreenshot(page, '03-08-history-filters.png')
-  await page.getByRole('link', { name: 'Dashboard', exact: true }).click()
+  await page.getByRole('link', { name: 'Путь героя', exact: true }).click()
   await page.getByRole('heading', { name: 'Путь Epic 02 Hero' }).waitFor()
   await page.getByRole('heading', { name: 'Квесты дня' }).waitFor()
   await takeScreenshot(page, '03-01-cadence-helpers.png')
@@ -839,13 +888,6 @@ try {
   await takeScreenshot(page, '04-08-sphere-highlighting.png')
   await takeScreenshot(page, '02-09-success-toasts.png')
   await takeScreenshot(page, '02-10-mvp-cycle-passed.png')
-  await page.route('**/api/v2/tasks/*/executions', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: { code: 'INTERNAL_ERROR', message: 'Test failure' } }) }))
-  const errorQuestPanel = page.getByRole('heading', { name: 'Error Feedback Quest' }).locator('xpath=ancestor::div[.//button[normalize-space()="Выполнить квест"]][1]')
-  await errorQuestPanel.getByRole('button', { name: 'Выполнить квест' }).click()
-  await page.getByRole('dialog', { name: 'Выполнить: Error Feedback Quest' }).getByRole('button', { name: 'Завершить квест' }).click()
-  await page.getByRole('alert').filter({ hasText: /500|Test failure/ }).first().waitFor()
-  await takeScreenshot(page, '02-09-error-toast.png')
-  await page.unroute('**/api/v2/tasks/*/executions')
   await takeScreenshot(page, 'dashboard-after-profile.png')
 
   await browser.close()

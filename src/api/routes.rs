@@ -71,6 +71,10 @@ pub fn build_routes() -> Router<AppState> {
             get(get_dashboard),
         )
         .route(
+            "/api/v2/profiles/{profile_id}/campaign/artifacts/{code}/view",
+            post(mark_campaign_artifact_viewed),
+        )
+        .route(
             "/api/v2/profiles/{profile_id}/levels",
             get(list_levels).post(create_level),
         )
@@ -809,6 +813,28 @@ pub(crate) async fn get_dashboard(
 ) -> Result<Json<Dashboard>, ApiError> {
     let actor = actor_from_headers(&headers)?;
     Ok(Json(state.service.dashboard(actor, profile_id).await?))
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/v2/profiles/{profile_id}/campaign/artifacts/{code}/view",
+    params(
+        ("profile_id" = Uuid, Path, description = "Profile identifier"),
+        ("code" = String, Path, description = "Campaign artifact code"),
+        ("X-Actor-Id" = String, Header, description = "Profile id used for authorization")
+    ),
+    responses((status = 204, description = "Artifact journal entry marked viewed"))
+)]
+pub(crate) async fn mark_campaign_artifact_viewed(
+    State(state): State<AppState>,
+    Path((profile_id, code)): Path<(Uuid, String)>,
+    headers: HeaderMap,
+) -> Result<StatusCode, ApiError> {
+    state
+        .service
+        .mark_campaign_artifact_viewed(actor_from_headers(&headers)?, profile_id, &code)
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 #[derive(Debug, Deserialize, ToSchema)]

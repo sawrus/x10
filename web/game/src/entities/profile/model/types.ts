@@ -62,6 +62,20 @@ export type TaskScheduleState = {
   readonly next_available_on: string | null
 }
 
+export type CampaignArtifact = {
+  readonly profile_id: string
+  readonly code: 'campfire' | 'ruins' | 'beacon'
+  readonly discovered_at: string
+  readonly viewed_at: string | null
+}
+
+export type CampaignState = {
+  readonly current_chapter: 'campfire' | 'ruins' | 'beacon'
+  readonly unique_quest_count: number
+  readonly finalized_day_count: number
+  readonly artifacts: CampaignArtifact[]
+}
+
 export type ProfileDashboard = {
   readonly current: ProfileProgression
   readonly current_photo: ProfilePhotoSummary | null
@@ -73,6 +87,7 @@ export type ProfileDashboard = {
   readonly balances: ProfileBalance[]
   readonly levels: Level[]
   readonly finalizations: Array<{ readonly id: string; readonly profile_id: string; readonly date: string; readonly note: string | null; readonly created_at: string }>
+  readonly campaign: CampaignState
 }
 
 export type ProfileFormValues = {

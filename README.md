@@ -1,6 +1,6 @@
 # X10 Life RPG
 
-X10 is a self-hosted Life RPG: real-life quests update a character balance, level progress, daily rhythm, history, and a lightweight Phaser world. Version `0.6.0` contains a Rust/SQLite API, a Vue/Vuetify administration SPA, and a separate React game.
+X10 is a self-hosted Life RPG: real-life quests update a character balance, level progress, daily rhythm, history, and a lightweight Phaser world. Version `0.7.0` contains a Rust/SQLite API, a Vue/Vuetify administration SPA, and a separate React game with the Expedition Worlds campaign.
 
 ## Applications
 
@@ -122,6 +122,7 @@ This actor header is an ownership boundary for the current single-user game, not
 - [Roadmap](docs/codex/ROADMAP.md)
 - [Playable demo seed](docs/demo-seed.md)
 - [Life RPG E2E scenario](docs/life-rpg-test-scenario.md)
+- [Expedition Worlds](docs/expedition-worlds/README.md)
 - [Phaser scenario](docs/phaser-test-scenario.md)
 - [Admin documentation](docs/admin-vuetify/README.md)
 - [Changelog](CHANGELOG.md)
