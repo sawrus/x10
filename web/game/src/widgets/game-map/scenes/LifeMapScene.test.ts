@@ -12,10 +12,14 @@ const phaser = vi.hoisted(() => {
     cameras = { main: { setBackgroundColor: vi.fn() } }
     add: null | {
       circle: ReturnType<typeof vi.fn>
+      container: ReturnType<typeof vi.fn>
+      line: ReturnType<typeof vi.fn>
       rectangle: ReturnType<typeof vi.fn>
       text: ReturnType<typeof vi.fn>
     } = {
       circle: vi.fn(() => ({ destroy: vi.fn(), setStrokeStyle: vi.fn().mockReturnThis() })),
+      container: vi.fn(() => ({ destroy: vi.fn(), setPosition: vi.fn() })),
+      line: vi.fn(() => ({ setLineWidth: vi.fn().mockReturnThis() })),
       rectangle: vi.fn(() => ({ setStrokeStyle: vi.fn().mockReturnThis() })),
       text: vi.fn(() => ({ destroy: vi.fn() })),
     }

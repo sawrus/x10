@@ -6,8 +6,8 @@ use thiserror::Error;
 use uuid::Uuid;
 
 use crate::domain::{
-    DayFinalization, Level, Profile, ProfileBalance, ProfileLevelState, ProfilePhoto, Sphere, Task,
-    TaskExecution,
+    CampaignArtifact, DayFinalization, Level, Profile, ProfileBalance, ProfileLevelState,
+    ProfilePhoto, Sphere, Task, TaskExecution,
 };
 
 pub use sqlite::SqliteRepository;
@@ -98,4 +98,18 @@ pub trait Repository: Send + Sync + 'static {
         profile_id: Uuid,
     ) -> Result<Vec<DayFinalization>, RepositoryError>;
     async fn delete_day_finalization(&self, finalization_id: Uuid) -> Result<(), RepositoryError>;
+
+    async fn discover_campaign_artifact(
+        &self,
+        artifact: CampaignArtifact,
+    ) -> Result<(), RepositoryError>;
+    async fn list_campaign_artifacts(
+        &self,
+        profile_id: Uuid,
+    ) -> Result<Vec<CampaignArtifact>, RepositoryError>;
+    async fn mark_campaign_artifact_viewed(
+        &self,
+        profile_id: Uuid,
+        code: &str,
+    ) -> Result<bool, RepositoryError>;
 }

@@ -14,9 +14,9 @@ export type ButtonProps = PropsWithChildren<
 >
 
 const variantClasses: Record<ButtonVariant, string> = {
-  ghost: 'border border-white/10 bg-transparent text-slate-200 hover:border-cyan-300/40 hover:text-white',
-  primary: 'bg-cyan-300 text-slate-950 hover:bg-cyan-200',
-  secondary: 'border border-white/10 bg-slate-900/80 text-slate-100 hover:border-cyan-300/40 hover:bg-slate-800',
+  ghost: 'border border-amber-100/20 bg-transparent text-stone-200 hover:border-amber-300/50 hover:text-amber-100',
+  primary: 'border border-amber-200/60 bg-amber-300 text-stone-950 hover:bg-amber-200',
+  secondary: 'border border-amber-100/20 bg-[#1a1b21] text-stone-100 hover:border-amber-300/50 hover:bg-[#26232a]',
 }
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -34,7 +34,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       ref={ref}
       type={type}
       className={cn(
-        'inline-flex items-center justify-center rounded-full font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/80 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 disabled:cursor-not-allowed disabled:opacity-60',
+        'inline-flex items-center justify-center rounded-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#090b0f] disabled:cursor-not-allowed disabled:opacity-60',
         variantClasses[variant],
         sizeClasses[size],
         className,

@@ -1,6 +1,8 @@
 export { getProfileDashboardQueryOptions, profileDashboardQueryKey, useProfileDashboardQuery } from './model/queries'
 export type {
   CreateProfileDto,
+  CampaignArtifact,
+  CampaignState,
   CreateProfilePayload,
   Profile,
   ProfileDashboard,

@@ -18,12 +18,13 @@ const phaser = vi.hoisted(() => {
   return { Game, Scene, games }
 })
 
-vi.mock('phaser', () => ({ default: { AUTO: 'AUTO', Game: phaser.Game, Scene: phaser.Scene, Scenes: { Events: { DESTROY: 'destroy', SHUTDOWN: 'shutdown' } } } }))
+vi.mock('phaser', () => ({ default: { AUTO: 'AUTO', Game: phaser.Game, Scene: phaser.Scene, Scale: { FIT: 'FIT', CENTER_BOTH: 'CENTER_BOTH' }, Scenes: { Events: { DESTROY: 'destroy', SHUTDOWN: 'shutdown' } } } }))
 
 const dashboard = {
   current: { balance_score: 5, current_level: 'x2', current_level_id: 'level-2' },
   levels: [{ id: 'level-2', code: 'x2' }],
-} as ProfileDashboard
+  campaign: { current_chapter: 'campfire', unique_quest_count: 0, finalized_day_count: 0, artifacts: [] },
+} as unknown as ProfileDashboard
 const sphere = { id: 'sphere-1', name: 'Здоровье', weight: 3 } as Sphere
 
 describe('GameMap lifecycle', () => {

@@ -11,16 +11,22 @@ use uuid::Uuid;
 
 use crate::{
     domain::{
-        DayFinalization, Level, Profile, ProfileBalance, ProfileLevelState, ProfilePhoto, Sphere,
-        Task, TaskCadence, TaskExecution, TaskKind, TaskStatus,
+        CampaignArtifact, DayFinalization, Level, Profile, ProfileBalance, ProfileLevelState,
+        ProfilePhoto, Sphere, Task, TaskCadence, TaskExecution, TaskKind, TaskStatus,
     },
     infrastructure::{Repository, RepositoryError},
 };
 
-const MIGRATIONS: [(&str, &str); 1] = [(
-    "0001_v2_schema.sql",
-    include_str!("../../migrations/0001_v2_schema.sql"),
-)];
+const MIGRATIONS: [(&str, &str); 2] = [
+    (
+        "0001_v2_schema.sql",
+        include_str!("../../migrations/0001_v2_schema.sql"),
+    ),
+    (
+        "0002_campaign_artifacts.sql",
+        include_str!("../../migrations/0002_campaign_artifacts.sql"),
+    ),
+];
 
 pub struct SqliteRepository {
     connection: Arc<Mutex<Connection>>,
@@ -93,6 +99,13 @@ impl Repository for SqliteRepository {
             )
             .map_err(map_sqlite_error)?;
         }
+
+        tx.execute(
+            "INSERT OR IGNORE INTO profile_campaign_artifacts (profile_id, code, discovered_at, viewed_at)
+             VALUES (?1, 'campfire', ?2, NULL)",
+            params![profile.id, now.to_rfc3339()],
+        )
+        .map_err(map_sqlite_error)?;
 
         tx.commit().map_err(map_sqlite_error)?;
         Ok(levels)
@@ -703,6 +716,54 @@ impl Repository for SqliteRepository {
             .map_err(map_sqlite_error)?;
         Ok(())
     }
+
+    async fn discover_campaign_artifact(
+        &self,
+        artifact: CampaignArtifact,
+    ) -> Result<(), RepositoryError> {
+        self.connection()?
+            .execute(
+                "INSERT OR IGNORE INTO profile_campaign_artifacts (profile_id, code, discovered_at, viewed_at)
+                 VALUES (?1, ?2, ?3, ?4)",
+                params![artifact.profile_id, artifact.code, artifact.discovered_at.to_rfc3339(), artifact.viewed_at.map(|value| value.to_rfc3339())],
+            )
+            .map_err(map_sqlite_error)?;
+        Ok(())
+    }
+
+    async fn list_campaign_artifacts(
+        &self,
+        profile_id: Uuid,
+    ) -> Result<Vec<CampaignArtifact>, RepositoryError> {
+        let connection = self.connection()?;
+        let mut statement = connection
+            .prepare(
+                "SELECT profile_id, code, discovered_at, viewed_at
+                 FROM profile_campaign_artifacts WHERE profile_id = ?1 ORDER BY discovered_at ASC",
+            )
+            .map_err(map_sqlite_error)?;
+        let rows = statement
+            .query_map(params![profile_id], map_campaign_artifact_row)
+            .map_err(map_sqlite_error)?;
+        rows.collect::<Result<Vec<_>, _>>()
+            .map_err(map_sqlite_error)
+    }
+
+    async fn mark_campaign_artifact_viewed(
+        &self,
+        profile_id: Uuid,
+        code: &str,
+    ) -> Result<bool, RepositoryError> {
+        let updated = self
+            .connection()?
+            .execute(
+                "UPDATE profile_campaign_artifacts SET viewed_at = COALESCE(viewed_at, ?3)
+                 WHERE profile_id = ?1 AND code = ?2",
+                params![profile_id, code, Utc::now().to_rfc3339()],
+            )
+            .map_err(map_sqlite_error)?;
+        Ok(updated > 0)
+    }
 }
 
 fn apply_migrations(connection: &Connection) -> Result<(), RepositoryError> {
@@ -1056,6 +1117,19 @@ fn map_day_finalization_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<DayFina
         date: row.get(2)?,
         note: row.get(3)?,
         created_at: parse_datetime(&row.get::<_, String>(4)?).map_err(to_from_sql_error)?,
+    })
+}
+
+fn map_campaign_artifact_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<CampaignArtifact> {
+    let viewed_at = row
+        .get::<_, Option<String>>(3)?
+        .map(|value| parse_datetime(&value).map_err(to_from_sql_error))
+        .transpose()?;
+    Ok(CampaignArtifact {
+        profile_id: row.get(0)?,
+        code: row.get(1)?,
+        discovered_at: parse_datetime(&row.get::<_, String>(2)?).map_err(to_from_sql_error)?,
+        viewed_at,
     })
 }
 

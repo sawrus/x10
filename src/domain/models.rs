@@ -162,6 +162,22 @@ pub struct DayFinalization {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct CampaignArtifact {
+    pub profile_id: Uuid,
+    pub code: String,
+    pub discovered_at: DateTime<Utc>,
+    pub viewed_at: Option<DateTime<Utc>>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct CampaignState {
+    pub current_chapter: String,
+    pub unique_quest_count: usize,
+    pub finalized_day_count: usize,
+    pub artifacts: Vec<CampaignArtifact>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct ProgressionSummary {
     pub balance_score: i32,
     pub current_level: String,
@@ -180,4 +196,5 @@ pub struct Dashboard {
     pub balances: Vec<ProfileBalance>,
     pub levels: Vec<Level>,
     pub finalizations: Vec<DayFinalization>,
+    pub campaign: CampaignState,
 }

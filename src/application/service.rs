@@ -1,4 +1,4 @@
-use std::{path::PathBuf, sync::Arc};
+use std::{collections::HashSet, path::PathBuf, sync::Arc};
 
 use chrono::{DateTime, Days, Months, NaiveDate, Utc};
 use chrono_tz::Tz;
@@ -7,10 +7,10 @@ use uuid::Uuid;
 
 use crate::{
     domain::{
-        Dashboard, DayFinalization, Level, Profile, ProfileBalance, ProfileLevelState,
-        ProfilePhoto, ProfilePhotoSummary, ProgressionConfig, ProgressionEngine,
-        ProgressionSummary, Sphere, Task, TaskAvailability, TaskCadence, TaskExecution, TaskKind,
-        TaskScheduleState, TaskStatus,
+        CampaignArtifact, CampaignState, Dashboard, DayFinalization, Level, Profile,
+        ProfileBalance, ProfileLevelState, ProfilePhoto, ProfilePhotoSummary, ProgressionConfig,
+        ProgressionEngine, ProgressionSummary, Sphere, Task, TaskAvailability, TaskCadence,
+        TaskExecution, TaskKind, TaskScheduleState, TaskStatus,
     },
     infrastructure::{Repository, RepositoryError},
 };
@@ -648,6 +648,7 @@ impl<R: Repository> ProgressionService<R> {
             )
             .await
             .map_err(Self::storage_error)?;
+        self.refresh_campaign(task.profile_id).await?;
         Ok(execution)
     }
 
@@ -865,6 +866,7 @@ impl<R: Repository> ProgressionService<R> {
             .create_day_finalization(finalization.clone())
             .await
             .map_err(Self::storage_error)?;
+        self.refresh_campaign(finalization.profile_id).await?;
         Ok(finalization)
     }
 
@@ -899,6 +901,27 @@ impl<R: Repository> ProgressionService<R> {
             .delete_day_finalization(finalization_id)
             .await
             .map_err(Self::storage_error)?;
+        Ok(())
+    }
+
+    pub async fn mark_campaign_artifact_viewed(
+        &self,
+        actor: Actor,
+        profile_id: Uuid,
+        code: &str,
+    ) -> Result<(), ServiceError> {
+        self.authorize(actor, profile_id)?;
+        if !CAMPAIGN_ARTIFACTS.contains(&code) {
+            return Err(ServiceError::NotFound);
+        }
+        if !self
+            .repository
+            .mark_campaign_artifact_viewed(profile_id, code)
+            .await
+            .map_err(Self::storage_error)?
+        {
+            return Err(ServiceError::NotFound);
+        }
         Ok(())
     }
 
@@ -992,6 +1015,9 @@ impl<R: Repository> ProgressionService<R> {
             })
             .cloned()
             .collect();
+        let campaign = self
+            .campaign_state(profile_id, &recent_executions, &finalizations)
+            .await?;
 
         Ok(Dashboard {
             profile,
@@ -1008,6 +1034,70 @@ impl<R: Repository> ProgressionService<R> {
             balances,
             levels,
             finalizations,
+            campaign,
+        })
+    }
+
+    async fn refresh_campaign(&self, profile_id: Uuid) -> Result<(), ServiceError> {
+        let executions = self
+            .repository
+            .list_executions(profile_id)
+            .await
+            .map_err(Self::storage_error)?;
+        let finalizations = self
+            .repository
+            .list_day_finalizations(profile_id)
+            .await
+            .map_err(Self::storage_error)?;
+        let unique_quest_count = executions
+            .iter()
+            .map(|execution| execution.task_id)
+            .collect::<HashSet<_>>()
+            .len();
+        for code in campaign_artifacts_to_unlock(unique_quest_count, finalizations.len()) {
+            self.repository
+                .discover_campaign_artifact(CampaignArtifact {
+                    profile_id,
+                    code: code.to_owned(),
+                    discovered_at: Utc::now(),
+                    viewed_at: None,
+                })
+                .await
+                .map_err(Self::storage_error)?;
+        }
+        Ok(())
+    }
+
+    async fn campaign_state(
+        &self,
+        profile_id: Uuid,
+        executions: &[TaskExecution],
+        finalizations: &[DayFinalization],
+    ) -> Result<CampaignState, ServiceError> {
+        let artifacts = self
+            .repository
+            .list_campaign_artifacts(profile_id)
+            .await
+            .map_err(Self::storage_error)?;
+        let artifact_codes = artifacts
+            .iter()
+            .map(|artifact| artifact.code.as_str())
+            .collect::<HashSet<_>>();
+        Ok(CampaignState {
+            current_chapter: if artifact_codes.contains("beacon") {
+                "beacon".to_owned()
+            } else if artifact_codes.contains("ruins") {
+                "ruins".to_owned()
+            } else {
+                "campfire".to_owned()
+            },
+            unique_quest_count: executions
+                .iter()
+                .map(|execution| execution.task_id)
+                .collect::<HashSet<_>>()
+                .len(),
+            finalized_day_count: finalizations.len(),
+            artifacts,
         })
     }
 
@@ -1121,6 +1211,22 @@ fn validate_rate(field: &str, value: i32) -> Result<(), ServiceError> {
         )));
     }
     Ok(())
+}
+
+const CAMPAIGN_ARTIFACTS: [&str; 3] = ["campfire", "ruins", "beacon"];
+
+fn campaign_artifacts_to_unlock(
+    unique_quest_count: usize,
+    finalized_day_count: usize,
+) -> Vec<&'static str> {
+    let mut artifacts = vec!["campfire"];
+    if unique_quest_count >= 5 && finalized_day_count >= 2 {
+        artifacts.push("ruins");
+    }
+    if unique_quest_count >= 12 && finalized_day_count >= 5 {
+        artifacts.push("beacon");
+    }
+    artifacts
 }
 
 fn require_non_empty(field: &str, value: &str) -> Result<(), ServiceError> {
@@ -1274,7 +1380,8 @@ mod tests {
 
     use super::{
         Actor, CreateProfileRequest, CreateTaskExecutionRequest, CreateTaskRequest, PhotoUpload,
-        ProgressionService, UpdateProfileRequest, build_task_schedule, compute_period_bounds,
+        ProgressionService, UpdateProfileRequest, build_task_schedule,
+        campaign_artifacts_to_unlock, compute_period_bounds,
     };
     use crate::{
         domain::{Task, TaskAvailability, TaskCadence, TaskExecution, TaskKind, TaskStatus},
@@ -1355,6 +1462,20 @@ mod tests {
                 NaiveDate::from_ymd_opt(2028, 2, 29).unwrap(),
                 NaiveDate::from_ymd_opt(2029, 2, 27).unwrap()
             )
+        );
+    }
+
+    #[test]
+    fn campaign_chapters_unlock_at_exact_boundaries() {
+        assert_eq!(campaign_artifacts_to_unlock(4, 2), vec!["campfire"]);
+        assert_eq!(campaign_artifacts_to_unlock(5, 1), vec!["campfire"]);
+        assert_eq!(
+            campaign_artifacts_to_unlock(5, 2),
+            vec!["campfire", "ruins"]
+        );
+        assert_eq!(
+            campaign_artifacts_to_unlock(12, 5),
+            vec!["campfire", "ruins", "beacon"]
         );
     }
 

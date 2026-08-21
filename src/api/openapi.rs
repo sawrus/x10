@@ -18,9 +18,9 @@ use crate::{
         },
     },
     domain::{
-        Dashboard, DayFinalization, Level, Profile, ProfileBalance, ProfileLevelState,
-        ProfilePhotoSummary, ProgressionSummary, Sphere, Task, TaskAvailability, TaskCadence,
-        TaskExecution, TaskKind, TaskScheduleState, TaskStatus,
+        CampaignArtifact, CampaignState, Dashboard, DayFinalization, Level, Profile,
+        ProfileBalance, ProfileLevelState, ProfilePhotoSummary, ProgressionSummary, Sphere, Task,
+        TaskAvailability, TaskCadence, TaskExecution, TaskKind, TaskScheduleState, TaskStatus,
     },
 };
 
@@ -63,6 +63,7 @@ impl Modify for ServerAddon {
         crate::api::routes::delete_execution,
         crate::api::routes::list_balances,
         crate::api::routes::get_dashboard,
+        crate::api::routes::mark_campaign_artifact_viewed,
         crate::api::routes::list_levels,
         crate::api::routes::create_level,
         crate::api::routes::update_level,
@@ -107,13 +108,15 @@ impl Modify for ServerAddon {
             Level,
             ProfileLevelState,
             DayFinalization,
+            CampaignArtifact,
+            CampaignState,
             Dashboard,
             ProgressionSummary
         )
     ),
     info(
         title = "x10 backend API",
-        version = "0.6.0",
+        version = "0.7.0",
         description = "Interactive API documentation for the x10 admin backend."
     )
 )]
